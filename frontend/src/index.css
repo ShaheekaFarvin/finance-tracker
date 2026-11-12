@@ -1,0 +1,639 @@
+/* =====================================================
+   Finance Tracker | Soft UI (neumorphism) sage-green theme
+   Change the colors in :root and the whole site follows.
+   ===================================================== */
+:root {
+  --bg: #aec4b0;          /* page + card surface */
+  --text: #1f3d2b;        /* headings, main text */
+  --muted: #587562;       /* secondary text */
+  --accent: #2f5d3f;      /* buttons, links */
+  --light: #c9ddc9;       /* soft highlight (top-left) */
+  --dark: #8aa48e;        /* soft shadow (bottom-right) */
+  --danger: #8a2f2f;
+  --income: #2f6b3f;
+  --expense: #8a3b2f;
+
+  --raised: 9px 9px 20px var(--dark), -9px -9px 20px var(--light);
+  --raised-sm: 5px 5px 11px var(--dark), -5px -5px 11px var(--light);
+  --raised-hover: 7px 9px 16px var(--dark), -7px -7px 16px var(--light);
+  --inset: inset 5px 5px 10px var(--dark), inset -5px -5px 10px var(--light);
+  --inset-deep: inset 7px 7px 13px var(--dark), inset -7px -7px 13px var(--light);
+
+  --radius: 26px;
+  --radius-sm: 16px;
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.5;
+}
+
+::selection {
+  background: var(--accent);
+  color: #e8f2e8;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 6px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 700;
+  transition: color 0.2s;
+}
+a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0 0 18px;
+}
+
+.brand {
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+/* ---------- Animations ---------- */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes floatGlow {
+  0%, 100% { box-shadow: var(--raised); }
+  50% { box-shadow: 11px 11px 24px var(--dark), -11px -11px 24px var(--light); }
+}
+
+/* Children of .stagger appear one after another */
+.stagger > * {
+  animation: fadeUp 0.6s var(--ease) backwards;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger > *:nth-child(2) { animation-delay: 0.12s; }
+.stagger > *:nth-child(3) { animation-delay: 0.19s; }
+.stagger > *:nth-child(4) { animation-delay: 0.26s; }
+.stagger > *:nth-child(5) { animation-delay: 0.33s; }
+.stagger > *:nth-child(6) { animation-delay: 0.40s; }
+
+/* ---------- Auth pages ---------- */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg);
+  border-radius: var(--radius);
+  box-shadow: var(--raised);
+  padding: 36px 32px;
+  animation: fadeUp 0.7s var(--ease) both, floatGlow 6s ease-in-out 1s infinite;
+}
+
+.auth-card .brand,
+.auth-card h1,
+.auth-card .muted {
+  text-align: center;
+}
+
+.auth-card .brand {
+  margin-bottom: 14px;
+}
+
+/* ---------- Forms ---------- */
+.field {
+  display: block;
+  margin-bottom: 18px;
+}
+
+.field span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 8px 6px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 14px 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  box-shadow: var(--inset);
+  outline: none;
+  transition: box-shadow 0.3s var(--ease), transform 0.3s var(--ease);
+}
+
+textarea {
+  border-radius: var(--radius-sm);
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #6f8b78;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  box-shadow: var(--inset-deep), 0 0 0 3px rgba(47, 93, 63, 0.18);
+  transform: translateY(-1px);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  width: 100%;
+  padding: 14px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  box-shadow: var(--raised-sm);
+  transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease), color 0.2s;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: var(--raised-hover);
+  color: var(--text);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: var(--inset);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-small {
+  width: auto;
+  padding: 10px 18px;
+  font-size: 0.75rem;
+}
+
+.btn-outline {
+  /* same soft look, kept for existing markup */
+  background: var(--bg);
+}
+
+.btn-danger {
+  color: var(--danger);
+}
+
+.icon-btn {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  border-radius: 14px;
+}
+
+/* ---------- Messages ---------- */
+.error-box {
+  background: var(--bg);
+  color: var(--danger);
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--inset);
+  font-size: 0.88rem;
+  font-weight: 700;
+  margin-bottom: 18px;
+  animation: shake 0.45s ease;
+}
+
+.switch {
+  text-align: center;
+  margin: 22px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* ---------- Layout ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 20px 0;
+  padding: 14px 22px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
+  animation: fadeUp 0.6s var(--ease) both;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.topbar-right .muted {
+  margin: 0;
+  font-weight: 700;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+  animation: fadeUp 0.7s var(--ease) 0.1s both;
+}
+
+/* ---------- Navigation (used from the next step) ---------- */
+.nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nav a {
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  transition: box-shadow 0.25s var(--ease), color 0.2s;
+}
+
+.nav a:hover {
+  text-decoration: none;
+  color: var(--text);
+  box-shadow: var(--raised-sm);
+}
+
+.nav a.active {
+  color: var(--accent);
+  box-shadow: var(--inset);
+}
+
+/* ---------- Cards, grid, lists (used from the next step) ---------- */
+.grid {
+  display: grid;
+  gap: 26px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.card {
+  background: var(--bg);
+  border-radius: var(--radius);
+  box-shadow: var(--raised);
+  padding: 24px;
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--raised-hover);
+}
+
+.card h3 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.card .value {
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 20px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
+  animation: slideIn 0.45s var(--ease) backwards;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+.list-item:hover {
+  transform: translateX(4px);
+}
+
+.tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  box-shadow: var(--inset);
+}
+.tag-income { color: var(--income); }
+.tag-expense { color: var(--expense); }
+
+.text-income { color: var(--income); }
+.text-expense { color: var(--expense); }
+
+
+/* ---------- Forms in rows, two-column grid, item actions ---------- */
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.form-row input {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.form-row select {
+  flex: 0 0 150px;
+  width: 150px;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.grid-2 .card h3 {
+  margin-bottom: 18px;
+}
+
+.item-name {
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.list-item input {
+  padding: 9px 14px;
+}
+
+.empty {
+  margin: 0;
+  text-align: center;
+}
+
+
+/* ---------- Transactions page ---------- */
+.card > h3 {
+  margin-bottom: 18px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px;
+  align-items: end;
+}
+
+.form-grid .field {
+  margin-bottom: 0;
+}
+
+.form-grid .wide {
+  grid-column: 1 / -1;
+}
+
+.form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.stagger > .card,
+.stagger > .stats {
+  margin-bottom: 26px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.list-item {
+  flex-wrap: wrap;
+}
+
+.tx-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tx-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.tx-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 18px;
+}
+
+.amount {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+
+/* ---------- Month switcher, budgets, charts ---------- */
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.month-label {
+  min-width: 170px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+.stagger > .grid {
+  margin-bottom: 26px;
+}
+
+.budget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.progress {
+  height: 16px;
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: var(--inset);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: growBar 1s var(--ease) backwards;
+}
+.progress-fill.warn { background: #a8842c; }
+.progress-fill.over { background: var(--danger); }
+
+@keyframes growBar {
+  from { width: 0; }
+}
+
+.budget-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.budget-left {
+  font-weight: 800;
+  margin: 10px 0 18px;
+}
+
+.budget-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tag-warn { color: #8a6b2f; }
+
+.chart-box {
+  width: 100%;
+  height: 300px;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 520px) {
+  .auth-card {
+    padding: 28px 22px;
+  }
+  h1 {
+    font-size: 1.6rem;
+  }
+}
+
+/* Respect users who turn animations off */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+  }
+}

@@ -1,0 +1,104 @@
+const express = require('express');
+const { query } = require('express-validator');
+const pool = require('../config/db');
+const auth = require('../middleware/auth');
+const validate = require('../middleware/validate');
+const { getBudgets } = require('../services/budgets');
+
+const router = express.Router();
+router.use(auth);
+
+const pad = (n) => String(n).padStart(2, '0');
+
+// GET /api/dashboard/summary?month=11&year=2026
+// One call gives the React dashboard everything it needs for cards + charts.
+router.get(
+  '/summary',
+  [
+    query('month').optional({ checkFalsy: true }).isInt({ min: 1, max: 12 }).withMessage('Month must be 1-12'),
+    query('year').optional({ checkFalsy: true }).isInt({ min: 2000, max: 2100 }).withMessage('Invalid year'),
+  ],
+  validate,
+  async (req, res) => {
+    try {
+      const userId = req.user.user_id;
+      const now = new Date();
+      const month = Number(req.query.month) || now.getMonth() + 1;
+      const year = Number(req.query.year) || now.getFullYear();
+
+      // 1) Totals for the month (income, expense, balance) -> summary cards
+      const [totalRows] = await pool.execute(
+        `SELECT c.type, COALESCE(SUM(t.amount), 0) AS total
+         FROM transactions t
+         JOIN categories c ON c.category_id = t.category_id
+         WHERE t.user_id = ? AND YEAR(t.transaction_date) = ? AND MONTH(t.transaction_date) = ?
+         GROUP BY c.type`,
+        [userId, year, month]
+      );
+      let income = 0;
+      let expense = 0;
+      totalRows.forEach((r) => {
+        if (r.type === 'income') income = Number(r.total);
+        else expense = Number(r.total);
+      });
+
+      // 2) Expense per category -> pie / doughnut chart
+      const [byCategory] = await pool.execute(
+        `SELECT c.name AS category, SUM(t.amount) AS total
+         FROM transactions t
+         JOIN categories c ON c.category_id = t.category_id
+         WHERE t.user_id = ? AND c.type = 'expense'
+           AND YEAR(t.transaction_date) = ? AND MONTH(t.transaction_date) = ?
+         GROUP BY c.category_id, c.name
+         ORDER BY total DESC`,
+        [userId, year, month]
+      );
+
+      // 3) Last 6 months income vs expense -> bar / line chart
+      const startDate = `${new Date(year, month - 6, 1).getFullYear()}-${pad(
+        new Date(year, month - 6, 1).getMonth() + 1
+      )}-01`;
+      const nextMonth = new Date(year, month, 1);
+      const endDate = `${nextMonth.getFullYear()}-${pad(nextMonth.getMonth() + 1)}-01`;
+
+      const [trendRows] = await pool.execute(
+        `SELECT DATE_FORMAT(t.transaction_date, '%Y-%m') AS ym, c.type, SUM(t.amount) AS total
+         FROM transactions t
+         JOIN categories c ON c.category_id = t.category_id
+         WHERE t.user_id = ? AND t.transaction_date >= ? AND t.transaction_date < ?
+         GROUP BY ym, c.type`,
+        [userId, startDate, endDate]
+      );
+
+      // Fill months that have no data with 0
+      const trend = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(year, month - 1 - i, 1);
+        const ym = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+        const row = { month: ym, income: 0, expense: 0 };
+        trendRows.filter((r) => r.ym === ym).forEach((r) => {
+          row[r.type] = Number(r.total);
+        });
+        trend.push(row);
+      }
+
+      // 4) Budget alerts: 80% or more used
+      const budgets = await getBudgets(userId, month, year);
+      const alerts = budgets.filter((b) => b.percent_used >= 80);
+
+      res.json({
+        month,
+        year,
+        totals: { income, expense, balance: Math.round((income - expense) * 100) / 100 },
+        by_category: byCategory.map((r) => ({ category: r.category, total: Number(r.total) })),
+        trend,
+        alerts,
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ errors: ['Server error'] });
+    }
+  }
+);
+
+module.exports = router;
