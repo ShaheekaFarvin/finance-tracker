@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 import api, { getErrors } from '../api';
 import MonthNav from '../components/MonthNav';
+import { useAuth } from '../context/AuthContext';
 import { money, MONTHS } from '../utils/format';
 
 const now = new Date();
@@ -18,6 +19,66 @@ const tooltipStyle = {
   boxShadow: '6px 6px 12px #8aa48e, -6px -6px 12px #c9ddc9',
   color: '#1f3d2b',
 };
+
+
+// Whole-rupee format for the summary cards (keeps them short on phones)
+const moneyWhole = (n) =>
+  new Intl.NumberFormat('en-LK', {
+    style: 'currency',
+    currency: 'LKR',
+    maximumFractionDigits: 0,
+  }).format(n);
+
+// Animated finance scene: bars grow, trend line draws, coins drop and stack,
+// a gold coin floats and flips, sparkles twinkle (all CSS animations)
+function HeroArt() {
+  return (
+    <svg className="hero-art" viewBox="0 0 260 150" aria-hidden="true">
+      <defs>
+        <linearGradient id="heroCoin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f6e39a" />
+          <stop offset="1" stopColor="#c79a2e" />
+        </linearGradient>
+      </defs>
+
+      <ellipse className="art-shadow" cx="130" cy="142" rx="118" ry="6" />
+
+      {/* growing bars */}
+      <rect className="bar b1" x="20" y="98" width="26" height="42" rx="8" />
+      <rect className="bar b2" x="56" y="78" width="26" height="62" rx="8" />
+      <rect className="bar b3" x="92" y="54" width="26" height="86" rx="8" />
+
+      {/* trend line + arrow head */}
+      <polyline className="trend" points="24,90 68,68 104,46 150,20" />
+      <polygon className="trend-head" points="158,16 153,26 147,14" />
+
+      {/* coin stack */}
+      <rect className="coin k1" x="165" y="126" width="62" height="14" rx="7" />
+      <rect className="coin k2" x="165" y="113" width="62" height="14" rx="7" />
+      <rect className="coin k3" x="165" y="100" width="62" height="14" rx="7" />
+
+      {/* floating coin */}
+      <g className="flip-bob">
+        <g className="flip">
+          <circle cx="196" cy="68" r="22" fill="url(#heroCoin)" stroke="#a97f1f" strokeWidth="2" />
+          <circle cx="196" cy="68" r="14" fill="none" stroke="#a97f1f" strokeWidth="2" opacity="0.55" />
+          <path d="M184 60a14 14 0 0 1 10-8" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity="0.7" />
+        </g>
+      </g>
+
+      {/* sparkles */}
+      <g transform="translate(236 30)">
+        <path className="spark s1" d="M0 -8 L2.4 -2.4 L8 0 L2.4 2.4 L0 8 L-2.4 2.4 L-8 0 L-2.4 -2.4 Z" />
+      </g>
+      <g transform="translate(150 70)">
+        <path className="spark s2" d="M0 -6 L1.8 -1.8 L6 0 L1.8 1.8 L0 6 L-1.8 1.8 L-6 0 L-1.8 -1.8 Z" />
+      </g>
+      <g transform="translate(246 96)">
+        <path className="spark s3" d="M0 -5 L1.5 -1.5 L5 0 L1.5 1.5 L0 5 L-1.5 1.5 L-5 0 L-1.5 -1.5 Z" />
+      </g>
+    </svg>
+  );
+}
 
 // Number that counts up smoothly from 0 to the target
 function useCountUp(target, duration = 900) {
@@ -44,12 +105,14 @@ function StatCard({ label, amount, className = '' }) {
   return (
     <div className="card">
       <h3>{label}</h3>
-      <div className={`value ${className}`}>{money(value)}</div>
+      <div className={`value ${className}`}>{moneyWhole(value)}</div>
     </div>
   );
 }
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const firstName = (user?.name || '').split(' ')[0];
   const [period, setPeriod] = useState({ month: now.getMonth() + 1, year: now.getFullYear() });
   const [data, setData] = useState(null);
   const [errors, setErrors] = useState([]);
@@ -81,9 +144,12 @@ export default function Dashboard() {
 
   return (
     <div className="stagger">
-      <div>
-        <h1>Dashboard</h1>
-        <p className="muted">Your money at a glance.</p>
+      <div className="card hero">
+        <div className="hero-text">
+          <h2>Welcome back, {firstName}</h2>
+          <p className="muted">Track every rupee. Hit every budget.</p>
+        </div>
+        <HeroArt />
       </div>
 
       <MonthNav period={period} onChange={setPeriod} />
@@ -102,7 +168,7 @@ export default function Dashboard() {
         <p className="muted">Loading...</p>
       ) : (
         <>
-          <div className="grid">
+          <div className="grid stat-grid">
             <StatCard label="Income" amount={data.totals.income} className="text-income" />
             <StatCard label="Expenses" amount={data.totals.expense} className="text-expense" />
             <StatCard
