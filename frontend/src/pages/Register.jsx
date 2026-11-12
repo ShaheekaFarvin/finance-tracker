@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getErrors } from '../api';
+import Logo from '../components/Logo';
 
 export default function Register() {
   const { register } = useAuth();
@@ -38,7 +39,10 @@ export default function Register() {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <div className="brand">💰 Finance Tracker</div>
+        <div className="brand auth-brand">
+          <Logo size={60} />
+          <span>Finance Tracker</span>
+        </div>
         <h1>Create your account</h1>
         <p className="muted">Start tracking income, expenses and budgets.</p>
 
