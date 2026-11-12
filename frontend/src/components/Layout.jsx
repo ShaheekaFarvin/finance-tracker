@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Logo from './Logo';
 
 // Top bar + navigation shown on every logged-in page.
 // <Outlet /> is where the current page (Dashboard, Categories...) appears.
@@ -9,7 +10,10 @@ export default function Layout() {
   return (
     <>
       <header className="topbar">
-        <div className="brand">💰 Finance Tracker</div>
+        <div className="brand">
+          <Logo size={34} />
+          <span>Finance Tracker</span>
+        </div>
 
         <nav className="nav">
           <NavLink to="/" end>
