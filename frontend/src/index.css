@@ -349,7 +349,7 @@ textarea:focus {
 .grid {
   display: grid;
   gap: 26px;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
 }
 
 .card {
@@ -437,7 +437,7 @@ textarea:focus {
 }
 
 .grid-2 {
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 }
 
 .grid-2 .card h3 {
@@ -472,7 +472,7 @@ textarea:focus {
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
   gap: 18px;
   align-items: end;
 }
@@ -624,6 +624,112 @@ textarea:focus {
   }
   h1 {
     font-size: 1.6rem;
+  }
+}
+
+
+/* ---------- Mobile / tablet ---------- */
+.grid > *,
+.form-grid > * {
+  min-width: 0; /* lets grid items shrink instead of overflowing */
+}
+
+@media (max-width: 720px) {
+  /* Top bar: brand + user on the first row, scrollable menu on the second */
+  .topbar {
+    margin: 10px 10px 0;
+    padding: 12px 16px 6px;
+    gap: 8px 12px;
+  }
+  .topbar .brand {
+    order: 1;
+  }
+  .topbar-right {
+    order: 2;
+    margin-left: auto;
+    gap: 10px;
+  }
+  .nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 6px 4px 14px;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav a {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 9px 14px;
+  }
+
+  .container {
+    padding: 24px 14px 40px;
+  }
+  .grid {
+    gap: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-right .muted {
+    display: none; /* "Hi, name" hidden to save space */
+  }
+  .brand {
+    font-size: 1rem;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+  .card {
+    padding: 18px;
+    border-radius: 22px;
+  }
+  .card .value {
+    font-size: 1.5rem;
+  }
+
+  /* Forms: every field and button full width */
+  .form-row > *,
+  .form-row input,
+  .form-row select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .form-buttons .btn,
+  .budget-edit .btn {
+    flex: 1;
+  }
+
+  /* Lists: amount + buttons on their own row */
+  .list-item {
+    padding: 14px 16px;
+  }
+  .tx-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .actions .btn-small {
+    padding: 9px 14px;
+  }
+
+  .month-nav {
+    gap: 12px;
+  }
+  .month-label {
+    min-width: 140px;
+    font-size: 0.95rem;
+  }
+
+  .chart-box {
+    height: 260px;
+  }
+  .stats {
+    font-size: 0.85rem;
   }
 }
 
