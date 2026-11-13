@@ -27,6 +27,10 @@ const toastForSuccess = (res) => {
     notify('success', 'Profile updated');
   } else if (method === 'put' && url === '/auth/password') {
     notify('success', 'Password changed');
+  } else if (method === 'put' && url === '/auth/avatar') {
+    notify('success', 'Profile photo updated');
+  } else if (method === 'delete' && url === '/auth/avatar') {
+    notify('info', 'Profile photo removed');
   } else if (method === 'delete' && url === '/auth/me') {
     notify('info', 'Your account was deleted');
   } else {

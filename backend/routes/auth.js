@@ -111,7 +111,7 @@ router.post('/login', loginRules, async (req, res) => {
 
   try {
     const [rows] = await pool.execute(
-      'SELECT user_id, name, email, password_hash FROM users WHERE email = ?',
+      'SELECT user_id, name, email, password_hash, avatar FROM users WHERE email = ?',
       [email]
     );
     const user = rows[0];
@@ -124,7 +124,7 @@ router.post('/login', loginRules, async (req, res) => {
 
     res.json({
       token: signToken(user.user_id),
-      user: { user_id: user.user_id, name: user.name, email: user.email },
+      user: { user_id: user.user_id, name: user.name, email: user.email, avatar: user.avatar },
     });
   } catch (err) {
     console.error(err);
@@ -136,7 +136,7 @@ router.post('/login', loginRules, async (req, res) => {
 router.get('/me', auth, async (req, res) => {
   try {
     const [rows] = await pool.execute(
-      'SELECT user_id, name, email, created_at FROM users WHERE user_id = ?',
+      'SELECT user_id, name, email, avatar, created_at FROM users WHERE user_id = ?',
       [req.user.user_id]
     );
     if (rows.length === 0) {
@@ -268,5 +268,53 @@ router.delete(
     }
   }
 );
+
+
+// Profile photo: the frontend shrinks the picture to a small JPEG and sends it
+// as a data URL (data:image/jpeg;base64,...). Only real image data URLs are accepted.
+const AVATAR_PATTERN = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+// PUT /api/auth/avatar
+router.put(
+  '/avatar',
+  auth,
+  [
+    body('avatar')
+      .isString()
+      .withMessage('Photo is required')
+      .bail()
+      .isLength({ max: 80000 })
+      .withMessage('Photo is too large')
+      .bail()
+      .matches(AVATAR_PATTERN)
+      .withMessage('Photo must be a JPEG, PNG or WebP image'),
+  ],
+  async (req, res) => {
+    if (sendValidationErrors(req, res)) return;
+    try {
+      await pool.execute('UPDATE users SET avatar = ? WHERE user_id = ?', [
+        req.body.avatar,
+        req.user.user_id,
+      ]);
+      res.json({ message: 'Photo updated' });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ errors: ['Server error'] });
+    }
+  }
+);
+
+// DELETE /api/auth/avatar  (remove the photo)
+router.delete('/avatar', auth, async (req, res) => {
+  try {
+    await pool.execute('UPDATE users SET avatar = NULL WHERE user_id = ?', [
+      req.user.user_id,
+    ]);
+    res.json({ message: 'Photo removed' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ errors: ['Server error'] });
+  }
+});
 
 module.exports = router;

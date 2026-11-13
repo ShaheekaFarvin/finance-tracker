@@ -2,15 +2,8 @@ import { useEffect, useState } from 'react';
 import api, { getErrors } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { MONTHS } from '../utils/format';
-
-const initialsOf = (name = '') =>
-  name
-    .split(' ')
-    .filter(Boolean)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+import { compressImage } from '../utils/image';
+import Avatar from '../components/Avatar';
 
 // '2026-11-12 09:30:00' -> 'November 2026'
 const memberSince = (value) => {
@@ -39,6 +32,7 @@ export default function Profile() {
   const [profileErrors, setProfileErrors] = useState([]);
   const [pwErrors, setPwErrors] = useState([]);
   const [deleteErrors, setDeleteErrors] = useState([]);
+  const [photoErrors, setPhotoErrors] = useState([]);
 
   // READ: account details + counts
   useEffect(() => {
@@ -48,6 +42,7 @@ export default function Profile() {
         if (cancelled) return;
         setProfile(me.data.user);
         setName(me.data.user.name);
+        updateUser({ avatar: me.data.user.avatar }); // keep the top bar photo in sync
         setStats(st.data);
       })
       .catch((err) => {
@@ -59,6 +54,41 @@ export default function Profile() {
   }, []);
 
   const shown = profile || user;
+
+  // UPDATE: profile photo (shrunk in the browser, then saved in the users table)
+  const choosePhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // lets the same file be chosen again
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return setPhotoErrors(['Choose a JPG, PNG or WebP image']);
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      return setPhotoErrors(['Image must be smaller than 8 MB']);
+    }
+
+    setPhotoErrors([]);
+    try {
+      const dataUrl = await compressImage(file);
+      await api.put('/auth/avatar', { avatar: dataUrl });
+      updateUser({ avatar: dataUrl });
+      setProfile((p) => (p ? { ...p, avatar: dataUrl } : p));
+    } catch (err) {
+      setPhotoErrors(err.response ? getErrors(err) : [err.message || 'Could not upload the photo']);
+    }
+  };
+
+  // DELETE: profile photo
+  const removePhoto = async () => {
+    setPhotoErrors([]);
+    try {
+      await api.delete('/auth/avatar');
+      updateUser({ avatar: null });
+      setProfile((p) => (p ? { ...p, avatar: null } : p));
+    } catch (err) {
+      setPhotoErrors(getErrors(err));
+    }
+  };
 
   // UPDATE: name
   const saveProfile = async (e) => {
@@ -114,11 +144,24 @@ export default function Profile() {
   return (
     <div className="stagger">
       <div className="card profile-head">
-        <div className="avatar">{initialsOf(shown?.name)}</div>
-        <div>
+        <Avatar user={shown} />
+        <div className="profile-info">
           <h2>{shown?.name}</h2>
           <p className="muted">{shown?.email}</p>
           {shown?.created_at && <span className="badge-line">Member since {memberSince(shown.created_at)}</span>}
+
+          <ErrorBox errors={photoErrors} />
+          <div className="photo-actions">
+            <label className="btn btn-small file-btn">
+              {shown?.avatar ? 'Change photo' : 'Upload photo'}
+              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={choosePhoto} hidden />
+            </label>
+            {shown?.avatar && (
+              <button type="button" className="btn btn-small btn-danger" onClick={removePhoto}>
+                Remove
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

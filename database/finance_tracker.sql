@@ -19,6 +19,7 @@ CREATE TABLE users (
   name          VARCHAR(100)  NOT NULL,
   email         VARCHAR(150)  NOT NULL UNIQUE,
   password_hash VARCHAR(255)  NOT NULL,
+  avatar        MEDIUMTEXT    NULL,           -- small profile photo (image data URL)
   created_at    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
