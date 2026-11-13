@@ -915,6 +915,224 @@ textarea:focus {
   }
 }
 
+
+/* ---------- Toast notifications ---------- */
+.toast-stack {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(360px, calc(100vw - 28px));
+  pointer-events: none;
+}
+
+.toast {
+  --toast-color: var(--accent);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px 18px 16px;
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: var(--raised);
+  overflow: hidden;
+  pointer-events: auto;
+  animation: toastIn 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+.toast-success { --toast-color: var(--income); }
+.toast-warning { --toast-color: #a8842c; }
+.toast-error { --toast-color: var(--danger); }
+.toast-info { --toast-color: var(--accent); }
+
+.toast.leaving {
+  animation: toastOut 0.3s ease forwards;
+}
+
+.toast-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 800;
+  color: var(--toast-color);
+  box-shadow: var(--inset);
+  animation: popIn 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.15s backwards;
+}
+
+.toast-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.toast-body strong {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.toast-body span {
+  font-weight: 700;
+  font-size: 0.92rem;
+  word-break: break-word;
+}
+
+.toast-close {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: box-shadow 0.2s, color 0.2s;
+}
+.toast-close:hover {
+  color: var(--text);
+  box-shadow: var(--raised-sm);
+}
+
+/* time bar that shrinks until the toast closes */
+.toast-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--toast-color);
+  opacity: 0.6;
+  transform-origin: left;
+  animation: shrink linear forwards;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(120%) scale(0.9); }
+}
+@keyframes toastInTop {
+  from { opacity: 0; transform: translateY(-120%) scale(0.95); }
+}
+@keyframes toastOut {
+  to { opacity: 0; transform: translateX(120%) scale(0.9); }
+}
+@keyframes popIn {
+  from { transform: scale(0); }
+}
+@keyframes shrink {
+  to { transform: scaleX(0); }
+}
+
+@media (max-width: 520px) {
+  .toast-stack {
+    left: 14px;
+    right: 14px;
+    top: 12px;
+    width: auto;
+  }
+  .toast {
+    animation-name: toastInTop;
+  }
+}
+
+/* ---------- Avatar + profile page ---------- */
+.avatar {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 1.9rem;
+  letter-spacing: 0.04em;
+  box-shadow: var(--raised);
+}
+
+.avatar-sm {
+  width: 36px;
+  height: 36px;
+  font-size: 0.82rem;
+  box-shadow: var(--raised-sm);
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.user-chip:hover {
+  text-decoration: none;
+  color: var(--text);
+}
+.user-chip.active .avatar-sm {
+  box-shadow: var(--inset);
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+.profile-head .avatar {
+  animation: popIn 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s backwards;
+}
+.profile-head h2 {
+  margin: 0 0 2px;
+  font-size: 1.5rem;
+}
+.profile-head .muted {
+  margin: 0 0 4px;
+}
+.badge-line {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.danger-card > h3 {
+  color: var(--danger);
+}
+.danger-card .muted {
+  font-size: 0.88rem;
+}
+
+input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .user-name {
+    display: none; /* only the avatar circle on small phones */
+  }
+  .avatar {
+    width: 68px;
+    height: 68px;
+    font-size: 1.5rem;
+  }
+  .avatar-sm {
+    width: 34px;
+    height: 34px;
+    font-size: 0.78rem;
+  }
+  .profile-head {
+    gap: 16px;
+  }
+}
+
 /* Respect users who turn animations off */
 @media (prefers-reduced-motion: reduce) {
   *,

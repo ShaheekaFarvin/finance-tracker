@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -6,6 +6,7 @@ import {
 import api, { getErrors } from '../api';
 import MonthNav from '../components/MonthNav';
 import { useAuth } from '../context/AuthContext';
+import { notify } from '../utils/toast';
 import { money, MONTHS } from '../utils/format';
 
 const now = new Date();
@@ -80,6 +81,17 @@ function HeroArt() {
   );
 }
 
+// Pop-up card when a budget is close to (or over) its limit
+function budgetToast(alerts) {
+  if (alerts.length === 0) return;
+  const first = alerts[0];
+  const text =
+    alerts.length === 1
+      ? `${first.category}: ${first.over_budget ? 'over budget' : `${first.percent_used}% of budget used`}`
+      : `${alerts.length} budgets are close to or over their limit`;
+  setTimeout(() => notify('warning', text), 900);
+}
+
 // Number that counts up smoothly from 0 to the target
 function useCountUp(target, duration = 900) {
   const [value, setValue] = useState(0);
@@ -116,6 +128,7 @@ export default function Dashboard() {
   const [period, setPeriod] = useState({ month: now.getMonth() + 1, year: now.getFullYear() });
   const [data, setData] = useState(null);
   const [errors, setErrors] = useState([]);
+  const alertedRef = useRef(false); // show the alert pop-up only once per visit
 
   // One API call gives totals, chart data and alerts
   useEffect(() => {
@@ -126,6 +139,10 @@ export default function Dashboard() {
         if (!cancelled) {
           setData(res.data);
           setErrors([]);
+          if (!alertedRef.current) {
+            alertedRef.current = true;
+            budgetToast(res.data.alerts);
+          }
         }
       })
       .catch((err) => {

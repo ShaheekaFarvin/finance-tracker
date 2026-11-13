@@ -35,8 +35,15 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  // Keep the stored user in sync after the profile is edited
+  const updateUser = (changes) => {
+    const next = { ...user, ...changes };
+    localStorage.setItem('user', JSON.stringify(next));
+    setUser(next);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

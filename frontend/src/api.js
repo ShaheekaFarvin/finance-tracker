@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { notify } from './utils/toast';
 
 const api = axios.create({ baseURL: '/api' });
 
@@ -9,10 +10,40 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+const LABELS = { categories: 'Category', transactions: 'Transaction', budgets: 'Budget' };
+const VERBS = { post: 'added', put: 'updated', delete: 'deleted' };
+const firstName = (user) => (user?.name || '').split(' ')[0];
+
+// Show a toast card after every successful save / update / delete
+const toastForSuccess = (res) => {
+  const method = res.config.method;
+  const url = res.config.url || '';
+
+  if (method === 'post' && url === '/auth/login') {
+    notify('success', `Welcome back, ${firstName(res.data.user)}`);
+  } else if (method === 'post' && url === '/auth/register') {
+    notify('success', `Account created. Welcome, ${firstName(res.data.user)}!`);
+  } else if (method === 'put' && url === '/auth/profile') {
+    notify('success', 'Profile updated');
+  } else if (method === 'put' && url === '/auth/password') {
+    notify('success', 'Password changed');
+  } else if (method === 'delete' && url === '/auth/me') {
+    notify('info', 'Your account was deleted');
+  } else {
+    const resource = url.split('/')[1]; // '/categories/5' -> 'categories'
+    if (LABELS[resource] && VERBS[method]) {
+      notify('success', `${LABELS[resource]} ${VERBS[method]}`);
+    }
+  }
+};
+
 // Token expired or invalid -> clear session and go to login
 // (a wrong password on the login page is also 401, so we skip that one)
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    toastForSuccess(res);
+    return res;
+  },
   (err) => {
     const isLogin = err.config?.url?.startsWith('/auth/login');
     if (err.response?.status === 401 && !isLogin) {

@@ -149,4 +149,124 @@ router.get('/me', auth, async (req, res) => {
   }
 });
 
+
+// GET /api/auth/stats  (counts shown on the profile page)
+router.get('/stats', auth, async (req, res) => {
+  try {
+    const id = req.user.user_id;
+    const [rows] = await pool.execute(
+      `SELECT
+         (SELECT COUNT(*) FROM transactions WHERE user_id = ?) AS transactions,
+         (SELECT COUNT(*) FROM categories   WHERE user_id = ?) AS categories,
+         (SELECT COUNT(*) FROM budgets      WHERE user_id = ?) AS budgets`,
+      [id, id, id]
+    );
+    res.json(rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ errors: ['Server error'] });
+  }
+});
+
+// PUT /api/auth/profile  (change name)
+router.put(
+  '/profile',
+  auth,
+  [
+    body('name')
+      .trim()
+      .customSanitizer(stripTags)
+      .isLength({ min: 2, max: 100 })
+      .withMessage('Name must be 2-100 characters'),
+  ],
+  async (req, res) => {
+    if (sendValidationErrors(req, res)) return;
+    try {
+      await pool.execute('UPDATE users SET name = ? WHERE user_id = ?', [
+        req.body.name,
+        req.user.user_id,
+      ]);
+      const [rows] = await pool.execute(
+        'SELECT user_id, name, email FROM users WHERE user_id = ?',
+        [req.user.user_id]
+      );
+      res.json({ user: rows[0] });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ errors: ['Server error'] });
+    }
+  }
+);
+
+// PUT /api/auth/password  (change password)
+// A wrong current password returns 400 (not 401), because the frontend
+// treats 401 as "session expired" and logs the user out.
+router.put(
+  '/password',
+  auth,
+  [
+    body('currentPassword').notEmpty().withMessage('Current password is required'),
+    body('newPassword')
+      .isLength({ min: 8, max: 72 })
+      .withMessage('New password must be 8-72 characters')
+      .custom((value, { req }) => value !== req.body.currentPassword)
+      .withMessage('New password must be different from the current one'),
+  ],
+  async (req, res) => {
+    if (sendValidationErrors(req, res)) return;
+    const { currentPassword, newPassword } = req.body;
+    try {
+      const [rows] = await pool.execute(
+        'SELECT password_hash FROM users WHERE user_id = ?',
+        [req.user.user_id]
+      );
+      if (rows.length === 0) {
+        return res.status(404).json({ errors: ['User not found'] });
+      }
+      const ok = await bcrypt.compare(currentPassword, rows[0].password_hash);
+      if (!ok) {
+        return res.status(400).json({ errors: ['Current password is incorrect'] });
+      }
+      const hash = await bcrypt.hash(newPassword, 10);
+      await pool.execute('UPDATE users SET password_hash = ? WHERE user_id = ?', [
+        hash,
+        req.user.user_id,
+      ]);
+      res.json({ message: 'Password updated' });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ errors: ['Server error'] });
+    }
+  }
+);
+
+// DELETE /api/auth/me  (delete account; needs the password)
+// ON DELETE CASCADE removes the user's categories, transactions and budgets too.
+router.delete(
+  '/me',
+  auth,
+  [body('password').notEmpty().withMessage('Password is required')],
+  async (req, res) => {
+    if (sendValidationErrors(req, res)) return;
+    try {
+      const [rows] = await pool.execute(
+        'SELECT password_hash FROM users WHERE user_id = ?',
+        [req.user.user_id]
+      );
+      if (rows.length === 0) {
+        return res.status(404).json({ errors: ['User not found'] });
+      }
+      const ok = await bcrypt.compare(req.body.password, rows[0].password_hash);
+      if (!ok) {
+        return res.status(400).json({ errors: ['Password is incorrect'] });
+      }
+      await pool.execute('DELETE FROM users WHERE user_id = ?', [req.user.user_id]);
+      res.json({ message: 'Account deleted' });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ errors: ['Server error'] });
+    }
+  }
+);
+
 module.exports = router;
