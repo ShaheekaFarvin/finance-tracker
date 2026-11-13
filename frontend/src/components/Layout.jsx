@@ -56,8 +56,8 @@ function NavItem({ to, icon, label, end, onClick }) {
   );
 }
 
-// Left sidebar on desktop. On phones it becomes a slide-in menu (drawer)
-// opened with the ☰ button. <Outlet /> is where the current page appears.
+// Left sidebar on desktop. On phones it becomes a small menu card that drops
+// down under the ☰ button (top right) and is only as tall as its content. <Outlet /> is where the current page appears.
 export default function Layout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -85,8 +85,13 @@ export default function Layout() {
             <Logo size={30} />
             <span>Finance Tracker</span>
           </div>
-          <button className="btn icon-btn" onClick={() => setOpen(true)} aria-label="Open menu">
-            ☰
+          <button
+            className="btn icon-btn"
+            onClick={() => setOpen((o) => !o)}
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+          >
+            {open ? '×' : '☰'}
           </button>
         </div>
       </div>

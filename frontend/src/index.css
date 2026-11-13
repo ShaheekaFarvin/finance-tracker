@@ -1711,6 +1711,59 @@ textarea {
   }
 }
 
+
+/* ---------- Phone menu: compact card under the ☰ button (right side) ---------- */
+@media (max-width: 900px) {
+  .sidebar-head,
+  .close-btn {
+    display: none; /* the top bar already shows the logo; ☰ turns into × */
+  }
+
+  .sidebar {
+    top: 76px;
+    right: 12px;
+    left: auto;
+    bottom: auto;
+    width: min(280px, calc(100vw - 24px));
+    height: auto;              /* only as tall as the menu items */
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    margin: 0;
+    padding: 14px 12px;
+    gap: 12px;
+    border-radius: var(--radius);
+    transform-origin: top right;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-12px) scale(0.94);
+    transition: opacity 0.25s ease, transform 0.35s var(--ease), visibility 0s linear 0.35s;
+  }
+
+  .sidebar.open {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.25s ease, transform 0.35s var(--ease), visibility 0s;
+  }
+
+  .side-nav {
+    flex: none;
+    padding: 4px 0;
+    overflow: visible;
+  }
+
+  .sidebar-foot {
+    padding: 0;
+  }
+
+  /* dim layer sits under the top bar, so the ☰ / × button stays tappable */
+  .backdrop {
+    z-index: 140;
+    background: rgba(18, 53, 36, 0.22);
+    backdrop-filter: none;
+  }
+}
+
 /* Respect users who turn animations off */
 @media (prefers-reduced-motion: reduce) {
   *,
