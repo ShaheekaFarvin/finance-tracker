@@ -11,16 +11,15 @@ import { money, MONTHS } from '../utils/format';
 
 const now = new Date();
 
-const COLORS = ['#2f5d3f', '#3f7a8a', '#8a6b2f', '#8a3b2f', '#5b4b8a', '#4f7a3a', '#7a4f6a', '#2f4f6b', '#6b6b2f'];
+const COLORS = ['#2f6b45', '#4f9a7a', '#d2a93a', '#c0504d', '#6f8fbf', '#8bbf98', '#9a6fa8', '#3c7f8c', '#a58a4f'];
 
 const tooltipStyle = {
-  background: '#aec4b0',
+  background: '#eef7ec',
   border: 'none',
   borderRadius: 14,
-  boxShadow: '6px 6px 12px #8aa48e, -6px -6px 12px #c9ddc9',
-  color: '#1f3d2b',
+  boxShadow: '6px 6px 14px rgba(96,140,106,0.35), -4px -4px 10px rgba(255,255,255,0.8)',
+  color: '#123524',
 };
-
 
 // Whole-rupee format for the summary cards (keeps them short on phones)
 const moneyWhole = (n) =>
@@ -30,52 +29,138 @@ const moneyWhole = (n) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-// Animated finance scene: bars grow, trend line draws, coins drop and stack,
-// a gold coin floats and flips, sparkles twinkle (all CSS animations)
+// ---------- small icons ----------
+const ICONS = {
+  wallet: (
+    <>
+      <path d="M3 7a2 2 0 0 1 2-2h12v3" />
+      <path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z" />
+      <circle cx="16.5" cy="13.5" r="1.2" />
+    </>
+  ),
+  card: (
+    <>
+      <rect x="2.5" y="5" width="19" height="14" rx="3" />
+      <path d="M2.5 10h19" />
+      <path d="M6.5 15h4" />
+    </>
+  ),
+  scale: (
+    <>
+      <path d="M12 3v18" />
+      <path d="M7 21h10" />
+      <path d="M5 7h14" />
+      <path d="M5 7l-3 7a3 3 0 0 0 6 0z" />
+      <path d="M19 7l-3 7a3 3 0 0 0 6 0z" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </>
+  ),
+  pie: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3v9h9" />
+    </>
+  ),
+  chart: (
+    <>
+      <path d="M4 20V10" />
+      <path d="M10 20V4" />
+      <path d="M16 20v-7" />
+      <path d="M22 20H2" />
+    </>
+  ),
+};
+
+const SvgIcon = ({ name }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    {ICONS[name]}
+  </svg>
+);
+
+const CardHead = ({ icon, title }) => (
+  <div className="card-head">
+    <span className="head-icon">
+      <SvgIcon name={icon} />
+    </span>
+    <h3>{title}</h3>
+  </div>
+);
+
+// Animated finance scene: leaves sway, bars grow, the trend line draws itself,
+// coins drop and stack up, sparkles twinkle (all CSS animations)
 function HeroArt() {
+  const stackA = [142, 129, 116];
+  const stackB = [142, 129, 116, 103, 90];
+
   return (
-    <svg className="hero-art" viewBox="0 0 260 150" aria-hidden="true">
+    <svg className="hero-art" viewBox="0 0 400 170" aria-hidden="true">
       <defs>
-        <linearGradient id="heroCoin" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="gCoin" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#f6e39a" />
-          <stop offset="1" stopColor="#c79a2e" />
+          <stop offset="1" stopColor="#c99a2e" />
+        </linearGradient>
+        <linearGradient id="gBar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#5f9a74" />
+          <stop offset="1" stopColor="#2c6444" />
+        </linearGradient>
+        <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#8fc39a" />
+          <stop offset="1" stopColor="#3d7c55" />
         </linearGradient>
       </defs>
 
-      <ellipse className="art-shadow" cx="130" cy="142" rx="118" ry="6" />
+      {/* soft hills */}
+      <path className="wave w1" d="M0 156 C60 132 120 164 200 142 S330 118 400 136 L400 170 L0 170 Z" />
+      <path className="wave w2" d="M80 170 C150 146 230 162 290 144 S370 126 400 140 L400 170 Z" />
+
+      {/* leaves (left and right of the scene) */}
+      <g transform="translate(34 152)">
+        <path className="leaf l1" d="M0 0 C6 -30 34 -46 62 -38 C58 -8 30 14 0 0 Z" />
+      </g>
+      <g transform="translate(50 154) scale(-1 1)">
+        <path className="leaf l2" d="M0 0 C4 -22 26 -34 46 -28 C44 -6 22 10 0 0 Z" />
+      </g>
+      <g transform="translate(352 154)">
+        <path className="leaf l3" d="M0 0 C2 -40 20 -74 48 -92 C62 -56 40 -10 0 0 Z" />
+      </g>
+      <g transform="translate(368 156) scale(-1 1)">
+        <path className="leaf l4" d="M0 0 C4 -30 24 -56 52 -66 C60 -34 36 -6 0 0 Z" />
+      </g>
+
+      <ellipse className="art-shadow" cx="200" cy="158" rx="160" ry="5" />
 
       {/* growing bars */}
-      <rect className="bar b1" x="20" y="98" width="26" height="42" rx="8" />
-      <rect className="bar b2" x="56" y="78" width="26" height="62" rx="8" />
-      <rect className="bar b3" x="92" y="54" width="26" height="86" rx="8" />
+      <rect className="bar b1" x="84" y="112" width="24" height="44" rx="8" />
+      <rect className="bar b2" x="116" y="94" width="24" height="62" rx="8" />
+      <rect className="bar b3" x="148" y="72" width="24" height="84" rx="8" />
+      <rect className="bar b4" x="180" y="50" width="24" height="106" rx="8" />
 
       {/* trend line + arrow head */}
-      <polyline className="trend" points="24,90 68,68 104,46 150,20" />
-      <polygon className="trend-head" points="158,16 153,26 147,14" />
+      <polyline className="trend" points="96,98 130,78 162,56 194,34 240,8" />
+      <polygon className="trend-head" points="248,4 243,13 237,3" />
 
-      {/* coin stack */}
-      <rect className="coin k1" x="165" y="126" width="62" height="14" rx="7" />
-      <rect className="coin k2" x="165" y="113" width="62" height="14" rx="7" />
-      <rect className="coin k3" x="165" y="100" width="62" height="14" rx="7" />
-
-      {/* floating coin */}
-      <g className="flip-bob">
-        <g className="flip">
-          <circle cx="196" cy="68" r="22" fill="url(#heroCoin)" stroke="#a97f1f" strokeWidth="2" />
-          <circle cx="196" cy="68" r="14" fill="none" stroke="#a97f1f" strokeWidth="2" opacity="0.55" />
-          <path d="M184 60a14 14 0 0 1 10-8" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity="0.7" />
-        </g>
-      </g>
+      {/* coin stacks */}
+      {stackA.map((y, i) => (
+        <rect key={`a${i}`} className="coin" style={{ animationDelay: `${0.9 + i * 0.15}s` }} x="222" y={y} width="50" height="13" rx="6.5" />
+      ))}
+      {stackB.map((y, i) => (
+        <rect key={`b${i}`} className="coin" style={{ animationDelay: `${1.1 + i * 0.15}s` }} x="284" y={y} width="50" height="13" rx="6.5" />
+      ))}
 
       {/* sparkles */}
-      <g transform="translate(236 30)">
-        <path className="spark s1" d="M0 -8 L2.4 -2.4 L8 0 L2.4 2.4 L0 8 L-2.4 2.4 L-8 0 L-2.4 -2.4 Z" />
+      <g transform="translate(310 52)">
+        <path className="spark s1" d="M0 -10 L3 -3 L10 0 L3 3 L0 10 L-3 3 L-10 0 L-3 -3 Z" />
       </g>
-      <g transform="translate(150 70)">
+      <g transform="translate(264 66)">
         <path className="spark s2" d="M0 -6 L1.8 -1.8 L6 0 L1.8 1.8 L0 6 L-1.8 1.8 L-6 0 L-1.8 -1.8 Z" />
       </g>
-      <g transform="translate(246 96)">
-        <path className="spark s3" d="M0 -5 L1.5 -1.5 L5 0 L1.5 1.5 L0 5 L-1.5 1.5 L-5 0 L-1.5 -1.5 Z" />
+      <g transform="translate(372 34)">
+        <path className="spark s3" d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2 Z" />
       </g>
     </svg>
   );
@@ -112,12 +197,17 @@ function useCountUp(target, duration = 900) {
   return value;
 }
 
-function StatCard({ label, amount, className = '' }) {
+function StatCard({ label, amount, variant, icon, valueClass = '' }) {
   const value = useCountUp(amount);
   return (
-    <div className="card">
-      <h3>{label}</h3>
-      <div className={`value ${className}`}>{moneyWhole(value)}</div>
+    <div className={`card stat-card stat-${variant}`}>
+      <span className="stat-icon">
+        <SvgIcon name={icon} />
+      </span>
+      <div className="stat-text">
+        <h3>{label}</h3>
+        <div className={`value ${valueClass}`}>{moneyWhole(value)}</div>
+      </div>
     </div>
   );
 }
@@ -186,17 +276,19 @@ export default function Dashboard() {
       ) : (
         <>
           <div className="grid stat-grid">
-            <StatCard label="Income" amount={data.totals.income} className="text-income" />
-            <StatCard label="Expenses" amount={data.totals.expense} className="text-expense" />
+            <StatCard label="Income" amount={data.totals.income} variant="income" icon="wallet" valueClass="text-income" />
+            <StatCard label="Expenses" amount={data.totals.expense} variant="expense" icon="card" valueClass="text-expense" />
             <StatCard
               label="Balance"
               amount={data.totals.balance}
-              className={data.totals.balance < 0 ? 'text-expense' : 'text-income'}
+              variant="balance"
+              icon="scale"
+              valueClass={data.totals.balance < 0 ? 'text-expense' : 'text-income'}
             />
           </div>
 
-          <div className="card">
-            <h3>Budget alerts</h3>
+          <div className="card alert-card">
+            <CardHead icon="bell" title="Budget alerts" />
             {data.alerts.length === 0 ? (
               <p className="muted empty">All good. No budget is close to its limit.</p>
             ) : (
@@ -217,7 +309,7 @@ export default function Dashboard() {
 
           <div className="grid grid-2">
             <div className="card">
-              <h3>Spending by category</h3>
+              <CardHead icon="pie" title="Spending by category" />
               {data.by_category.length === 0 ? (
                 <p className="muted empty">No expenses this month.</p>
               ) : (
@@ -246,14 +338,14 @@ export default function Dashboard() {
             </div>
 
             <div className="card">
-              <h3>Last 6 months</h3>
+              <CardHead icon="chart" title="Last 6 months" />
               <div className="chart-box">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={trend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#8aa48e" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: '#587562', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#b9d2bb" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fill: '#5b7a66', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <YAxis
-                      tick={{ fill: '#587562', fontSize: 12 }}
+                      tick={{ fill: '#5b7a66', fontSize: 12 }}
                       axisLine={false}
                       tickLine={false}
                       width={45}
@@ -262,11 +354,11 @@ export default function Dashboard() {
                     <Tooltip
                       formatter={(v) => money(v)}
                       contentStyle={tooltipStyle}
-                      cursor={{ fill: 'rgba(31, 61, 43, 0.06)' }}
+                      cursor={{ fill: 'rgba(18, 53, 36, 0.06)' }}
                     />
                     <Legend />
-                    <Bar dataKey="income" name="Income" fill="#2f6b3f" radius={[8, 8, 0, 0]} />
-                    <Bar dataKey="expense" name="Expense" fill="#8a3b2f" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="income" name="Income" fill="#2f7a4d" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="expense" name="Expense" fill="#c0504d" radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

@@ -1,17 +1,20 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 /* =====================================================
    Finance Tracker | Soft UI (neumorphism) sage-green theme
    Change the colors in :root and the whole site follows.
    ===================================================== */
 :root {
-  --bg: #aec4b0;          /* page + card surface */
-  --text: #1f3d2b;        /* headings, main text */
-  --muted: #587562;       /* secondary text */
-  --accent: #2f5d3f;      /* buttons, links */
-  --light: #c9ddc9;       /* soft highlight (top-left) */
-  --dark: #8aa48e;        /* soft shadow (bottom-right) */
-  --danger: #8a2f2f;
-  --income: #2f6b3f;
-  --expense: #8a3b2f;
+  --bg: #d8e9d6;                      /* page colour (mint) */
+  --text: #123524;                    /* headings, main text */
+  --muted: #5b7a66;                   /* secondary text */
+  --accent: #2f6b45;                  /* buttons, links */
+  --light: rgba(255, 255, 255, 0.85); /* soft highlight (top-left) */
+  --dark: rgba(96, 140, 106, 0.34);   /* soft shadow (bottom-right) */
+  --danger: #b3302f;
+  --income: #2d6a43;
+  --expense: #b3302f;
+  --surface: linear-gradient(145deg, #eff8ed 0%, #dcecd9 100%);
+  --surface-pink: linear-gradient(145deg, #f8e9e5 0%, #ecd8d3 100%);
 
   --raised: 7px 7px 16px var(--dark), -7px -7px 16px var(--light);
   --raised-sm: 5px 5px 11px var(--dark), -5px -5px 11px var(--light);
@@ -19,7 +22,7 @@
   --inset: inset 5px 5px 10px var(--dark), inset -5px -5px 10px var(--light);
   --inset-deep: inset 7px 7px 13px var(--dark), inset -7px -7px 13px var(--light);
 
-  --radius: 22px;
+  --radius: 24px;
   --radius-sm: 16px;
   --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
 }
@@ -1398,6 +1401,313 @@ input:disabled {
   .backdrop.show {
     opacity: 1;
     pointer-events: auto;
+  }
+}
+
+
+/* =====================================================
+   THEME v2: mint "glass" look (overrides rules above)
+   Font, gradient page, light cards, icon badges, hero art
+   ===================================================== */
+
+body {
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  background:
+    radial-gradient(900px 520px at 6% -8%, #eff8ed 0%, transparent 60%),
+    radial-gradient(800px 600px at 100% 100%, #cbe2cc 0%, transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.01em;
+}
+
+/* every raised surface uses the light gradient + a soft white edge */
+.card,
+.sidebar,
+.auth-card,
+.list-item,
+.mobile-pill,
+.toast,
+.user-card,
+.btn,
+.btn-outline {
+  background: var(--surface);
+}
+
+.card,
+.sidebar,
+.auth-card,
+.list-item,
+.mobile-pill,
+.toast,
+.user-card {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+/* pill buttons */
+.btn {
+  border-radius: 999px;
+}
+.icon-btn {
+  border-radius: 50%;
+}
+
+input,
+select,
+textarea {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.side-nav a {
+  font-weight: 700;
+}
+.side-nav a.active {
+  background: linear-gradient(145deg, #d6e9d4, #c2dcc4);
+  color: #1d5233;
+  box-shadow:
+    inset 2px 2px 5px rgba(96, 140, 106, 0.22),
+    3px 3px 9px var(--dark),
+    -3px -3px 9px var(--light);
+}
+
+/* ----- Hero banner ----- */
+.hero {
+  position: relative;
+  min-height: 170px;
+  padding: 22px 34px;
+  background: linear-gradient(120deg, #eaf5e8 0%, #d9ebd7 55%, #cbe1cb 100%);
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 120% at 82% 112%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(40% 80% at 28% -12%, rgba(255, 255, 255, 0.55), transparent 70%);
+}
+.hero > * {
+  position: relative;
+}
+.hero-text h2 {
+  font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+  font-weight: 800;
+}
+.hero-text::after {
+  content: '';
+  display: block;
+  width: 84px;
+  height: 4px;
+  margin-top: 16px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #3f8a5a, #9cc9a6);
+}
+.hero-art {
+  width: 400px;
+  max-width: 52%;
+}
+
+/* hero art: gradients, leaves, hills */
+.bar {
+  fill: url(#gBar);
+}
+.b4 { opacity: 1; animation-delay: 0.55s; }
+.b3 { opacity: 0.85; }
+.b2 { opacity: 0.7; }
+.b1 { opacity: 0.55; }
+
+.coin {
+  fill: url(#gCoin);
+}
+
+.trend {
+  stroke: #1c4a31;
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+}
+.trend-head {
+  fill: #1c4a31;
+}
+
+.wave {
+  animation: fadeIn 0.8s ease backwards;
+}
+.w1 { fill: rgba(120, 170, 130, 0.3); }
+.w2 { fill: rgba(95, 150, 110, 0.26); animation-delay: 0.2s; }
+
+.leaf {
+  fill: url(#gLeaf);
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: sway 5s ease-in-out infinite;
+}
+.l2 { animation-delay: -1.4s; opacity: 0.9; }
+.l3 { animation-delay: -2.2s; }
+.l4 { animation-delay: -3.1s; opacity: 0.9; }
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(3deg); }
+}
+
+/* ----- Summary cards with round icon badges ----- */
+.stat-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 22px;
+}
+.stat-card::before,
+.stat-card::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.stat-card::before {
+  right: -6%;
+  bottom: -72%;
+  width: 62%;
+  height: 120%;
+  background: rgba(100, 165, 115, 0.2);
+}
+.stat-card::after {
+  right: -28%;
+  bottom: -84%;
+  width: 72%;
+  height: 120%;
+  background: rgba(100, 165, 115, 0.13);
+}
+.stat-card > * {
+  position: relative;
+  z-index: 1;
+}
+.stat-expense {
+  background: var(--surface-pink);
+}
+.stat-expense::before { background: rgba(224, 130, 130, 0.24); }
+.stat-expense::after { background: rgba(224, 130, 130, 0.15); }
+
+.stat-icon,
+.head-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #2a5c3e;
+  background: radial-gradient(circle at 30% 25%, #eef8ec 0%, #bcd9bf 100%);
+  box-shadow: var(--raised-sm);
+}
+.stat-icon {
+  width: 58px;
+  height: 58px;
+}
+.stat-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.stat-expense .stat-icon {
+  color: #b3302f;
+  background: radial-gradient(circle at 30% 25%, #fdeceb 0%, #eba7a3 100%);
+}
+.stat-text h3 {
+  margin: 0 0 4px;
+}
+.stat-text .value {
+  font-size: 1.5rem;
+}
+
+/* ----- Card headings with an icon badge ----- */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.card-head h3 {
+  margin: 0;
+}
+.head-icon {
+  width: 40px;
+  height: 40px;
+}
+.head-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* leaf decoration on the alerts card */
+.alert-card {
+  position: relative;
+  overflow: hidden;
+}
+.alert-card::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  bottom: 0;
+  width: 64px;
+  height: 82px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 90'%3E%3Cpath d='M35 88C30 56 32 30 36 4c26 20 30 56-1 84z' fill='%236fa07a' fill-opacity='.45'/%3E%3Cpath d='M35 88C20 70 12 52 14 32c20 8 26 34 21 56z' fill='%238fc39a' fill-opacity='.5'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+/* ----- Month switcher pill ----- */
+.month-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 24px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: var(--raised-sm);
+  font-weight: 700;
+}
+.month-label svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+.month-nav .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 480px) {
+  .hero {
+    min-height: 0;
+    padding: 12px 16px;
+  }
+  .hero-text::after {
+    margin-top: 10px;
+    width: 56px;
+  }
+  .hero-art {
+    width: 190px;
+    max-width: 46%;
+  }
+  .stat-card {
+    gap: 10px;
+    padding: 14px;
+  }
+  .stat-icon {
+    width: 42px;
+    height: 42px;
+  }
+  .stat-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+  .month-label {
+    padding: 10px 16px;
+    font-size: 0.9rem;
   }
 }
 
