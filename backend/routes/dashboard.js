@@ -86,6 +86,42 @@ router.get(
       const budgets = await getBudgets(userId, month, year);
       const alerts = budgets.filter((b) => b.percent_used >= 80);
 
+      // 5) Latest 5 transactions (all time) -> "Recent transactions" card
+      const [recent] = await pool.execute(
+        `SELECT t.transaction_id, t.amount, t.description, t.transaction_date,
+                c.name AS category, c.type
+         FROM transactions t
+         JOIN categories c ON c.category_id = t.category_id
+         WHERE t.user_id = ?
+         ORDER BY t.transaction_date DESC, t.transaction_id DESC
+         LIMIT 5`,
+        [userId]
+      );
+
+      // 6) Last 7 days (today included) -> "This week" bars
+      const today = new Date();
+      const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const dayOffset = (n) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - n);
+
+      const [weekRows] = await pool.execute(
+        `SELECT t.transaction_date AS d, c.type, SUM(t.amount) AS total
+         FROM transactions t
+         JOIN categories c ON c.category_id = t.category_id
+         WHERE t.user_id = ? AND t.transaction_date >= ? AND t.transaction_date <= ?
+         GROUP BY t.transaction_date, c.type`,
+        [userId, fmt(dayOffset(6)), fmt(today)]
+      );
+
+      const week = [];
+      for (let i = 6; i >= 0; i--) {
+        const day = fmt(dayOffset(i));
+        const row = { date: day, income: 0, expense: 0 };
+        weekRows.filter((r) => r.d === day).forEach((r) => {
+          row[r.type] = Number(r.total);
+        });
+        week.push(row);
+      }
+
       res.json({
         month,
         year,
@@ -93,6 +129,9 @@ router.get(
         by_category: byCategory.map((r) => ({ category: r.category, total: Number(r.total) })),
         trend,
         alerts,
+        budgets,
+        recent: recent.map((r) => ({ ...r, amount: Number(r.amount) })),
+        week,
       });
     } catch (err) {
       console.error(err);

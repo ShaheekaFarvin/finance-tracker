@@ -2,73 +2,42 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { notify } from '../utils/toast';
+import { getTheme, applyTheme } from '../utils/theme';
 import Logo from './Logo';
 import Avatar from './Avatar';
-
-// Simple line icons for the menu
-const ICONS = {
-  dashboard: (
-    <>
-      <rect x="3" y="3" width="7" height="9" rx="2" />
-      <rect x="14" y="3" width="7" height="5" rx="2" />
-      <rect x="14" y="12" width="7" height="9" rx="2" />
-      <rect x="3" y="16" width="7" height="5" rx="2" />
-    </>
-  ),
-  transactions: (
-    <>
-      <path d="M4 8h14" />
-      <path d="M14 4l4 4-4 4" />
-      <path d="M20 16H6" />
-      <path d="M10 12l-4 4 4 4" />
-    </>
-  ),
-  budgets: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3v9h9" />
-    </>
-  ),
-  categories: (
-    <>
-      <path d="M3 12l9-9h8v8l-9 9z" />
-      <circle cx="16" cy="8" r="1.5" />
-    </>
-  ),
-};
+import Icon from './Icon';
 
 function NavItem({ to, icon, label, end, onClick }) {
   return (
-    <NavLink to={to} end={end} onClick={onClick}>
-      <svg
-        className="nav-icon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {ICONS[icon]}
-      </svg>
-      <span>{label}</span>
+    <NavLink to={to} end={end} onClick={onClick} data-tip={label} aria-label={label}>
+      <Icon name={icon} />
+      <span className="nav-label">{label}</span>
     </NavLink>
   );
 }
 
-// Left sidebar on desktop. On phones it becomes a small menu card that drops
-// down under the ☰ button (top right) and is only as tall as its content. <Outlet /> is where the current page appears.
+// Desktop: slim icon rail on the left (names show as tooltips).
+// Phone: a small menu card drops down under the ☰ button (top right).
+// <Outlet /> is where the current page appears.
 export default function Layout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useState(getTheme);
   const close = () => setOpen(false);
+  const firstName = (user?.name || '').split(' ')[0];
 
-  // Esc closes the menu
+  // Esc closes the phone menu
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    setTheme(next);
+  };
 
   const handleLogout = () => {
     close();
@@ -96,18 +65,12 @@ export default function Layout() {
         </div>
       </div>
 
-      {/* Dark overlay behind the phone menu */}
+      {/* Dim layer behind the phone menu */}
       <div className={`backdrop ${open ? 'show' : ''}`} onClick={close} />
 
       <aside className={`sidebar ${open ? 'open' : ''}`}>
         <div className="sidebar-head">
-          <div className="brand">
-            <Logo size={40} />
-            <span>Finance Tracker</span>
-          </div>
-          <button className="btn icon-btn close-btn" onClick={close} aria-label="Close menu">
-            ×
-          </button>
+          <Logo size={42} />
         </div>
 
         <nav className="side-nav">
@@ -118,15 +81,23 @@ export default function Layout() {
         </nav>
 
         <div className="sidebar-foot">
+          <button className="rail-btn" onClick={toggleTheme}>
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </button>
+
           <NavLink to="/profile" className="user-card" title="My profile" onClick={close}>
             <Avatar user={user} small />
             <span className="user-meta">
-              <strong>{user?.name}</strong>
+              <strong className="u-first">{firstName}</strong>
+              <strong className="u-full">{user?.name}</strong>
               <small>{user?.email}</small>
             </span>
           </NavLink>
-          <button className="btn btn-small btn-outline" onClick={handleLogout}>
-            Log out
+
+          <button className="rail-btn" onClick={handleLogout}>
+            <Icon name="logout" />
+            <span>Log out</span>
           </button>
         </div>
       </aside>

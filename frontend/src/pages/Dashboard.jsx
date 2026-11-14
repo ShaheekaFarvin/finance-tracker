@@ -1,170 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-} from 'recharts';
+import { Link } from 'react-router-dom';
 import api, { getErrors } from '../api';
 import MonthNav from '../components/MonthNav';
+import Icon from '../components/Icon';
+import { Ring, Donut, GlowLine, GlowWave, PillBars } from '../components/charts';
 import { useAuth } from '../context/AuthContext';
 import { notify } from '../utils/toast';
 import { money, MONTHS } from '../utils/format';
 
 const now = new Date();
 
-const COLORS = ['#2f6b45', '#4f9a7a', '#d2a93a', '#c0504d', '#6f8fbf', '#8bbf98', '#9a6fa8', '#3c7f8c', '#a58a4f'];
+const SEGMENT_COLORS = ['#3b82f6', '#fb923c', '#34d399', '#f472b6', '#a78bfa', '#22d3ee', '#fbbf24', '#94a3b8'];
 
-const tooltipStyle = {
-  background: '#eef7ec',
-  border: 'none',
-  borderRadius: 14,
-  boxShadow: '6px 6px 14px rgba(96,140,106,0.35), -4px -4px 10px rgba(255,255,255,0.8)',
-  color: '#123524',
-};
-
-// Whole-rupee format for the summary cards (keeps them short on phones)
+// ---------- helpers ----------
 const moneyWhole = (n) =>
-  new Intl.NumberFormat('en-LK', {
-    style: 'currency',
-    currency: 'LKR',
-    maximumFractionDigits: 0,
-  }).format(n);
+  new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', maximumFractionDigits: 0 }).format(n);
 
-// ---------- small icons ----------
-const ICONS = {
-  wallet: (
-    <>
-      <path d="M3 7a2 2 0 0 1 2-2h12v3" />
-      <path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z" />
-      <circle cx="16.5" cy="13.5" r="1.2" />
-    </>
-  ),
-  card: (
-    <>
-      <rect x="2.5" y="5" width="19" height="14" rx="3" />
-      <path d="M2.5 10h19" />
-      <path d="M6.5 15h4" />
-    </>
-  ),
-  scale: (
-    <>
-      <path d="M12 3v18" />
-      <path d="M7 21h10" />
-      <path d="M5 7h14" />
-      <path d="M5 7l-3 7a3 3 0 0 0 6 0z" />
-      <path d="M19 7l-3 7a3 3 0 0 0 6 0z" />
-    </>
-  ),
-  bell: (
-    <>
-      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
-      <path d="M10 20a2 2 0 0 0 4 0" />
-    </>
-  ),
-  pie: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3v9h9" />
-    </>
-  ),
-  chart: (
-    <>
-      <path d="M4 20V10" />
-      <path d="M10 20V4" />
-      <path d="M16 20v-7" />
-      <path d="M22 20H2" />
-    </>
-  ),
+// 17000 -> "LKR 17k"
+const compact = (n) => {
+  if (n >= 1000000) return `LKR ${(n / 1000000).toFixed(1)}M`;
+  if (n >= 1000) return `LKR ${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k`;
+  return `LKR ${Math.round(n)}`;
 };
 
-const SvgIcon = ({ name }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-    {ICONS[name]}
-  </svg>
-);
+const greeting = (hour) => (hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening');
 
-const CardHead = ({ icon, title }) => (
-  <div className="card-head">
-    <span className="head-icon">
-      <SvgIcon name={icon} />
-    </span>
-    <h3>{title}</h3>
-  </div>
-);
+// 'YYYY-MM-DD' -> Date (local time)
+const toDate = (str) => {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
 
-// Animated finance scene: leaves sway, bars grow, the trend line draws itself,
-// coins drop and stack up, sparkles twinkle (all CSS animations)
-function HeroArt() {
-  const stackA = [142, 129, 116];
-  const stackB = [142, 129, 116, 103, 90];
-
-  return (
-    <svg className="hero-art" viewBox="0 0 400 170" aria-hidden="true">
-      <defs>
-        <linearGradient id="gCoin" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f6e39a" />
-          <stop offset="1" stopColor="#c99a2e" />
-        </linearGradient>
-        <linearGradient id="gBar" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#5f9a74" />
-          <stop offset="1" stopColor="#2c6444" />
-        </linearGradient>
-        <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8fc39a" />
-          <stop offset="1" stopColor="#3d7c55" />
-        </linearGradient>
-      </defs>
-
-      {/* soft hills */}
-      <path className="wave w1" d="M0 156 C60 132 120 164 200 142 S330 118 400 136 L400 170 L0 170 Z" />
-      <path className="wave w2" d="M80 170 C150 146 230 162 290 144 S370 126 400 140 L400 170 Z" />
-
-      {/* leaves (left and right of the scene) */}
-      <g transform="translate(34 152)">
-        <path className="leaf l1" d="M0 0 C6 -30 34 -46 62 -38 C58 -8 30 14 0 0 Z" />
-      </g>
-      <g transform="translate(50 154) scale(-1 1)">
-        <path className="leaf l2" d="M0 0 C4 -22 26 -34 46 -28 C44 -6 22 10 0 0 Z" />
-      </g>
-      <g transform="translate(352 154)">
-        <path className="leaf l3" d="M0 0 C2 -40 20 -74 48 -92 C62 -56 40 -10 0 0 Z" />
-      </g>
-      <g transform="translate(368 156) scale(-1 1)">
-        <path className="leaf l4" d="M0 0 C4 -30 24 -56 52 -66 C60 -34 36 -6 0 0 Z" />
-      </g>
-
-      <ellipse className="art-shadow" cx="200" cy="158" rx="160" ry="5" />
-
-      {/* growing bars */}
-      <rect className="bar b1" x="84" y="112" width="24" height="44" rx="8" />
-      <rect className="bar b2" x="116" y="94" width="24" height="62" rx="8" />
-      <rect className="bar b3" x="148" y="72" width="24" height="84" rx="8" />
-      <rect className="bar b4" x="180" y="50" width="24" height="106" rx="8" />
-
-      {/* trend line + arrow head */}
-      <polyline className="trend" points="96,98 130,78 162,56 194,34 240,8" />
-      <polygon className="trend-head" points="248,4 243,13 237,3" />
-
-      {/* coin stacks */}
-      {stackA.map((y, i) => (
-        <rect key={`a${i}`} className="coin" style={{ animationDelay: `${0.9 + i * 0.15}s` }} x="222" y={y} width="50" height="13" rx="6.5" />
-      ))}
-      {stackB.map((y, i) => (
-        <rect key={`b${i}`} className="coin" style={{ animationDelay: `${1.1 + i * 0.15}s` }} x="284" y={y} width="50" height="13" rx="6.5" />
-      ))}
-
-      {/* sparkles */}
-      <g transform="translate(310 52)">
-        <path className="spark s1" d="M0 -10 L3 -3 L10 0 L3 3 L0 10 L-3 3 L-10 0 L-3 -3 Z" />
-      </g>
-      <g transform="translate(264 66)">
-        <path className="spark s2" d="M0 -6 L1.8 -1.8 L6 0 L1.8 1.8 L0 6 L-1.8 1.8 L-6 0 L-1.8 -1.8 Z" />
-      </g>
-      <g transform="translate(372 34)">
-        <path className="spark s3" d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2 Z" />
-      </g>
-    </svg>
-  );
-}
+const shortDate = (str) => {
+  const d = toDate(str);
+  return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+};
 
 // Pop-up card when a budget is close to (or over) its limit
 function budgetToast(alerts) {
@@ -178,7 +48,7 @@ function budgetToast(alerts) {
 }
 
 // Number that counts up smoothly from 0 to the target
-function useCountUp(target, duration = 900) {
+function useCountUp(target, duration = 1000) {
   const [value, setValue] = useState(0);
 
   useEffect(() => {
@@ -186,8 +56,7 @@ function useCountUp(target, duration = 900) {
     const start = performance.now();
     const tick = (time) => {
       const progress = Math.min((time - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3); // ease-out
-      setValue(target * eased);
+      setValue(target * (1 - Math.pow(1 - progress, 3)));
       if (progress < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -197,17 +66,328 @@ function useCountUp(target, duration = 900) {
   return value;
 }
 
-function StatCard({ label, amount, variant, icon, valueClass = '' }) {
-  const value = useCountUp(amount);
+// Live clock (updates every 30 seconds)
+function useClock() {
+  const [time, setTime] = useState(new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  return time;
+}
+
+// ---------- cards ----------
+function GreetingCard({ name, trend }) {
+  const clock = useClock();
+  const time = clock.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
   return (
-    <div className={`card stat-card stat-${variant}`}>
-      <span className="stat-icon">
-        <SvgIcon name={icon} />
-      </span>
-      <div className="stat-text">
-        <h3>{label}</h3>
-        <div className={`value ${valueClass}`}>{moneyWhole(value)}</div>
+    <div className="card span-8 dash-greeting">
+      <div className="greet-top">
+        <div>
+          <p className="greet-hello">{greeting(clock.getHours())},</p>
+          <h2 className="greet-name">{name}</h2>
+          <p className="muted greet-sub">Stay on track and make every rupee count.</p>
+        </div>
+        <span className="time-pill">{time}</span>
       </div>
+      <div className="greet-chart">
+        <GlowLine values={trend.map((t) => t.expense)} />
+        <span className="chart-caption">Spending, last 6 months</span>
+      </div>
+    </div>
+  );
+}
+
+function DateCard({ data, period }) {
+  const clock = useClock();
+  const balance = useCountUp(data ? data.totals.balance : 0);
+
+  return (
+    <div className="card span-4 date-card">
+      <div>
+        <h3>{clock.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</h3>
+        <p className="muted">{clock.toLocaleDateString('en-US', { weekday: 'long' })}</p>
+      </div>
+
+      <div>
+        <div className={`date-balance ${data && data.totals.balance < 0 ? 'text-expense' : ''}`}>
+          {data ? moneyWhole(balance) : '...'}
+        </div>
+        <p className="muted">Balance, {MONTHS[period.month - 1]}</p>
+      </div>
+
+      <div className="date-foot">
+        <span className="text-income">In {data ? compact(data.totals.income) : '...'}</span>
+        <span className="text-expense">Out {data ? compact(data.totals.expense) : '...'}</span>
+      </div>
+    </div>
+  );
+}
+
+function SavingsCard({ totals, period }) {
+  const { income, expense } = totals;
+  const rate = income > 0 ? Math.max(0, Math.min(100, Math.round(((income - expense) / income) * 100))) : 0;
+  const shown = useCountUp(rate);
+
+  let caption = 'Great progress!';
+  if (income === 0) caption = 'Add income to see your rate';
+  else if (expense > income) caption = 'Spending is above income';
+  else if (rate < 10) caption = 'Try to spend a little less';
+  else if (rate < 30) caption = 'Good, keep saving';
+
+  return (
+    <div className="card span-8">
+      <div className="ring-card-body">
+        <div className="ring-card-text">
+          <div className="card-title-row">
+            <h3>Savings rate</h3>
+            <span className="muted tiny">{MONTHS[period.month - 1]}</span>
+          </div>
+          <div className="big-num">
+            {Math.round(shown)}
+            <span>%</span>
+          </div>
+          <p className="muted">{caption}</p>
+          <div className="duo">
+            <div>
+              <small>Income</small>
+              <strong>{moneyWhole(income)}</strong>
+            </div>
+            <div>
+              <small>Expenses</small>
+              <strong>{moneyWhole(expense)}</strong>
+            </div>
+          </div>
+        </div>
+        <Ring value={rate} size={150} tone="blue" />
+      </div>
+    </div>
+  );
+}
+
+function BudgetRingCard({ budgets }) {
+  const limit = budgets.reduce((sum, b) => sum + b.monthly_limit, 0);
+  const spent = budgets.reduce((sum, b) => sum + b.spent, 0);
+  const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+  const tone = pct >= 100 ? 'red' : pct >= 80 ? 'orange' : 'teal';
+
+  return (
+    <div className="card span-4 center-card">
+      <h3>Budget used</h3>
+      <Ring value={pct} size={150} tone={tone}>
+        <span className="ring-pct">{limit > 0 ? `${pct}%` : '--'}</span>
+        <span className="ring-sub">{limit > 0 ? `of ${compact(limit)}` : 'No budgets yet'}</span>
+      </Ring>
+      <Link to="/budgets" className="btn btn-small">
+        {limit > 0 ? 'Manage budgets' : 'Set a budget'}
+      </Link>
+    </div>
+  );
+}
+
+function RecentCard({ recent }) {
+  return (
+    <div className="card span-8">
+      <div className="card-title-row">
+        <h3>Recent transactions</h3>
+        <Link to="/transactions" className="round-link" aria-label="Add a transaction" title="Add a transaction">
+          <Icon name="plus" />
+        </Link>
+      </div>
+
+      {recent.length === 0 ? (
+        <p className="muted empty">No transactions yet. Add your first one.</p>
+      ) : (
+        <div className="recent-list">
+          {recent.map((t) => (
+            <div className="recent-row" key={t.transaction_id}>
+              <span className={`recent-dot dot-${t.type}`}>
+                <Icon name={t.type === 'income' ? 'arrowDown' : 'arrowUp'} />
+              </span>
+              <div className="recent-main">
+                <strong>{t.description || t.category}</strong>
+                <span className="recent-meta">
+                  {t.category} · {shortDate(t.transaction_date)}
+                </span>
+              </div>
+              <span className={`recent-amount text-${t.type}`}>
+                {t.type === 'income' ? '+' : '-'} {moneyWhole(t.amount)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TopSpendCard({ byCategory, expense }) {
+  const top = byCategory[0];
+  const share = top && expense > 0 ? Math.round((top.total / expense) * 100) : 0;
+
+  return (
+    <div className="card span-4 mood-card">
+      <h3>Top spending</h3>
+      <div className="mood-title">{top ? top.category : 'No expenses yet'}</div>
+      <div className="mood-wave">
+        <GlowWave />
+      </div>
+      <div className="mood-foot">
+        <div>
+          <small>Share of expenses</small>
+          <strong className={share >= 50 ? 'text-expense' : 'text-income'}>{top ? `${share}%` : '--'}</strong>
+        </div>
+        {top && <small>{moneyWhole(top.total)}</small>}
+      </div>
+    </div>
+  );
+}
+
+function WeekCard({ week }) {
+  const bars = week.map((d) => ({
+    label: toDate(d.date).toLocaleDateString('en-US', { weekday: 'short' }),
+    value: d.expense,
+  }));
+  const total = week.reduce((sum, d) => sum + d.expense, 0);
+
+  return (
+    <div className="card span-8">
+      <div className="card-title-row">
+        <h3>This week</h3>
+        <span className="muted tiny">Last 7 days, spending</span>
+      </div>
+      <PillBars data={bars} format={compact} />
+      <p className="muted week-total">Total spent: {moneyWhole(total)}</p>
+    </div>
+  );
+}
+
+function QuickCard() {
+  const tiles = [
+    { to: '/transactions', icon: 'transactions', label: 'Transactions' },
+    { to: '/budgets', icon: 'budgets', label: 'Budgets' },
+    { to: '/categories', icon: 'categories', label: 'Categories' },
+    { to: '/profile', icon: 'user', label: 'Profile' },
+  ];
+
+  return (
+    <div className="card span-4">
+      <h3>Quick actions</h3>
+      <div className="quick-grid">
+        {tiles.map((t) => (
+          <Link key={t.to} to={t.to} className="quick-tile">
+            <Icon name={t.icon} />
+            <span>{t.label}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BudgetsCard({ budgets }) {
+  const rows = [...budgets].sort((a, b) => b.percent_used - a.percent_used).slice(0, 4);
+
+  return (
+    <div className="card span-8">
+      <div className="card-title-row">
+        <h3>Budgets</h3>
+        <Link to="/budgets" className="link-more">
+          View all
+        </Link>
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="muted empty">
+          No budgets for this month. <Link to="/budgets">Set one now</Link>
+        </p>
+      ) : (
+        <div className="recent-list">
+          {rows.map((b) => {
+            const state = b.over_budget ? 'over' : b.percent_used >= 80 ? 'warn' : 'ok';
+            return (
+              <div className="recent-row" key={b.budget_id}>
+                <span className={`pct-chip ${state}`}>{b.percent_used}%</span>
+                <div className="recent-main">
+                  <strong>{b.category}</strong>
+                  <span className="recent-meta">
+                    {moneyWhole(b.spent)} of {moneyWhole(b.monthly_limit)}
+                  </span>
+                  <div className="progress mini">
+                    <div className={`progress-fill ${state === 'ok' ? '' : state}`} style={{ width: `${Math.min(b.percent_used, 100)}%` }} />
+                  </div>
+                </div>
+                <span className={`status-dot ${state}`} title={b.over_budget ? 'Over budget' : state === 'warn' ? 'Close to limit' : 'On track'} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CategoryCard({ byCategory, expense }) {
+  const top = byCategory.slice(0, 5);
+  const segments = top.map((c, i) => ({ label: c.category, value: c.total, color: SEGMENT_COLORS[i % SEGMENT_COLORS.length] }));
+
+  return (
+    <div className="card span-4">
+      <h3>Spending by category</h3>
+
+      {top.length === 0 ? (
+        <p className="muted empty">No expenses this month.</p>
+      ) : (
+        <>
+          <div className="donut-wrap">
+            <Donut segments={segments} size={150}>
+              <span className="ring-pct small">{compact(expense)}</span>
+              <span className="ring-sub">Spent</span>
+            </Donut>
+          </div>
+          <div className="legend">
+            {segments.map((s) => {
+              const pct = expense > 0 ? Math.round((s.value / expense) * 100) : 0;
+              return (
+                <div className="legend-row" key={s.label}>
+                  <span className="legend-name">
+                    <i style={{ background: s.color }} />
+                    {s.label}
+                  </span>
+                  <span className="legend-bar">
+                    <span style={{ width: `${pct}%`, background: s.color }} />
+                  </span>
+                  <span className="legend-pct">{pct}%</span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// All the cards (kept separate from the data loading below)
+export function DashboardBody({ data, name, period }) {
+  return (
+    <div className="bento">
+      <GreetingCard name={name} trend={data ? data.trend : []} />
+      <DateCard data={data} period={period} />
+
+      {data && (
+        <>
+          <SavingsCard totals={data.totals} period={period} />
+          <BudgetRingCard budgets={data.budgets} />
+          <RecentCard recent={data.recent} />
+          <TopSpendCard byCategory={data.by_category} expense={data.totals.expense} />
+          <WeekCard week={data.week} />
+          <QuickCard />
+          <BudgetsCard budgets={data.budgets} />
+          <CategoryCard byCategory={data.by_category} expense={data.totals.expense} />
+        </>
+      )}
     </div>
   );
 }
@@ -220,7 +400,7 @@ export default function Dashboard() {
   const [errors, setErrors] = useState([]);
   const alertedRef = useRef(false); // show the alert pop-up only once per visit
 
-  // One API call gives totals, chart data and alerts
+  // One API call gives everything the dashboard needs
   useEffect(() => {
     let cancelled = false;
     api
@@ -243,22 +423,8 @@ export default function Dashboard() {
     };
   }, [period]);
 
-  // 'YYYY-MM' -> 'Nov'
-  const trend = (data?.trend || []).map((t) => ({
-    ...t,
-    label: MONTHS[Number(t.month.slice(5)) - 1].slice(0, 3),
-  }));
-
   return (
     <div className="stagger">
-      <div className="card hero">
-        <div className="hero-text">
-          <h2>Welcome back, {firstName}</h2>
-          <p className="muted">Track every rupee. Hit every budget.</p>
-        </div>
-        <HeroArt />
-      </div>
-
       <MonthNav period={period} onChange={setPeriod} />
 
       {errors.length > 0 && (
@@ -271,101 +437,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {!data ? (
-        <p className="muted">Loading...</p>
-      ) : (
-        <>
-          <div className="grid stat-grid">
-            <StatCard label="Income" amount={data.totals.income} variant="income" icon="wallet" valueClass="text-income" />
-            <StatCard label="Expenses" amount={data.totals.expense} variant="expense" icon="card" valueClass="text-expense" />
-            <StatCard
-              label="Balance"
-              amount={data.totals.balance}
-              variant="balance"
-              icon="scale"
-              valueClass={data.totals.balance < 0 ? 'text-expense' : 'text-income'}
-            />
-          </div>
-
-          <div className="card alert-card">
-            <CardHead icon="bell" title="Budget alerts" />
-            {data.alerts.length === 0 ? (
-              <p className="muted empty">All good. No budget is close to its limit.</p>
-            ) : (
-              <div className="list">
-                {data.alerts.map((a) => (
-                  <div className="list-item" key={a.budget_id}>
-                    <span className="item-name">{a.category}</span>
-                    <span className={`amount ${a.over_budget ? 'text-expense' : ''}`}>
-                      {a.over_budget
-                        ? `Over by ${money(-a.remaining)}`
-                        : `${a.percent_used}% used, ${money(a.remaining)} left`}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-2">
-            <div className="card">
-              <CardHead icon="pie" title="Spending by category" />
-              {data.by_category.length === 0 ? (
-                <p className="muted empty">No expenses this month.</p>
-              ) : (
-                <div className="chart-box">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={data.by_category}
-                        dataKey="total"
-                        nameKey="category"
-                        innerRadius={65}
-                        outerRadius={105}
-                        paddingAngle={3}
-                        stroke="none"
-                      >
-                        {data.by_category.map((_, i) => (
-                          <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(v) => money(v)} contentStyle={tooltipStyle} />
-                      <Legend />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </div>
-
-            <div className="card">
-              <CardHead icon="chart" title="Last 6 months" />
-              <div className="chart-box">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={trend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#b9d2bb" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: '#5b7a66', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis
-                      tick={{ fill: '#5b7a66', fontSize: 12 }}
-                      axisLine={false}
-                      tickLine={false}
-                      width={45}
-                      tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)}
-                    />
-                    <Tooltip
-                      formatter={(v) => money(v)}
-                      contentStyle={tooltipStyle}
-                      cursor={{ fill: 'rgba(18, 53, 36, 0.06)' }}
-                    />
-                    <Legend />
-                    <Bar dataKey="income" name="Income" fill="#2f7a4d" radius={[8, 8, 0, 0]} />
-                    <Bar dataKey="expense" name="Expense" fill="#c0504d" radius={[8, 8, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
+      <DashboardBody data={data} name={firstName} period={period} />
     </div>
   );
 }
