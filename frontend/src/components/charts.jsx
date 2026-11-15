@@ -105,9 +105,9 @@ const smoothPath = (pts) => {
 
 export function GlowLine({ values }) {
   const id = useSvgId();
-  const W = 320;
+  const W = 400;
   const H = 110;
-  const padX = 18;
+  const padX = 20;
   const top = 26;
   const bottom = 14;
   const list = values.length >= 2 ? values : [0, 0];

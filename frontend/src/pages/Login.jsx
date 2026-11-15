@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getErrors } from '../api';
 import Logo from '../components/Logo';
+import AuthShell from '../components/AuthShell';
 
 export default function Login() {
   const { login } = useAuth();
@@ -35,7 +36,7 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-page">
+    <AuthShell>
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
         <div className="brand auth-brand">
           <Logo size={60} />
@@ -84,6 +85,6 @@ export default function Login() {
           New here? <Link to="/register">Create an account</Link>
         </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

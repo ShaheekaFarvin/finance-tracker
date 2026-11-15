@@ -1,24 +1,30 @@
 import { useEffect, useState } from 'react';
 import api, { getErrors } from '../api';
-
-const money = (n) =>
-  new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR' }).format(n);
+import { MONTHS, money } from '../utils/format';
+import Icon from '../components/Icon';
+import PageHeader from '../components/PageHeader';
+import MiniStat from '../components/MiniStat';
+import Segmented from '../components/Segmented';
 
 // Today as YYYY-MM-DD (local time)
 const today = () => {
   const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const emptyForm = () => ({
-  category_id: '',
-  amount: '',
-  description: '',
-  transaction_date: today(),
-});
+// '2026-11-14' -> 'Today' / 'Yesterday' / 'Sat, 8 Nov 2026'
+const dateLabel = (str) => {
+  const [y, m, d] = str.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((midnight - date) / 86400000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return `${date.toLocaleDateString('en-US', { weekday: 'short' })}, ${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`;
+};
 
+const emptyForm = () => ({ category_id: '', amount: '', description: '', transaction_date: today() });
 const emptyFilters = { search: '', type: '', category_id: '', from: '', to: '' };
 
 export default function Transactions() {
@@ -26,6 +32,7 @@ export default function Transactions() {
   const [transactions, setTransactions] = useState([]);
   const [filters, setFilters] = useState(emptyFilters);
   const [form, setForm] = useState(emptyForm());
+  const [formType, setFormType] = useState('expense'); // decides which categories the form shows
   const [editId, setEditId] = useState(null);
   const [errors, setErrors] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +67,11 @@ export default function Transactions() {
 
   const handleFormChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
   const handleFilterChange = (e) => setFilters({ ...filters, [e.target.name]: e.target.value });
+
+  const changeFormType = (type) => {
+    setFormType(type);
+    setForm((f) => ({ ...f, category_id: '' })); // the old category belongs to the other type
+  };
 
   const resetForm = () => {
     setForm(emptyForm());
@@ -99,6 +111,7 @@ export default function Transactions() {
   // Fill the form with the row's data
   const startEdit = (t) => {
     setEditId(t.transaction_id);
+    setFormType(t.type);
     setForm({
       category_id: String(t.category_id),
       amount: String(t.amount),
@@ -123,70 +136,82 @@ export default function Transactions() {
   };
 
   // Totals of the rows currently shown
-  const income = transactions
-    .filter((t) => t.type === 'income')
-    .reduce((sum, t) => sum + t.amount, 0);
-  const expense = transactions
-    .filter((t) => t.type === 'expense')
-    .reduce((sum, t) => sum + t.amount, 0);
+  const income = transactions.filter((t) => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+  const expense = transactions.filter((t) => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
 
-  const incomeCats = categories.filter((c) => c.type === 'income');
-  const expenseCats = categories.filter((c) => c.type === 'expense');
+  // Group the (already sorted) rows by day
+  const groups = transactions.reduce((acc, t) => {
+    const last = acc[acc.length - 1];
+    if (last && last.date === t.transaction_date) last.items.push(t);
+    else acc.push({ date: t.transaction_date, items: [t] });
+    return acc;
+  }, []);
+
+  const formCats = categories.filter((c) => c.type === formType);
+  const filterCats = categories.filter((c) => !filters.type || c.type === filters.type);
 
   return (
     <div className="stagger">
-      <div>
-        <h1>Transactions</h1>
-        <p className="muted">Record every rupee that comes in and goes out.</p>
+      <PageHeader icon="transactions" title="Transactions" subtitle="Record every rupee that comes in and goes out." />
+
+      <div className="mini-stats">
+        <MiniStat icon="wallet" label="Income" value={money(income)} tone="income" />
+        <MiniStat icon="card" label="Expenses" value={money(expense)} tone="expense" />
+        <MiniStat icon="scale" label="Balance" value={money(income - expense)} />
+        <MiniStat icon="list" label="Transactions" value={transactions.length} />
       </div>
 
       {/* ---------- Add / Edit form ---------- */}
       <form className="card" onSubmit={handleSubmit} noValidate>
-        <h3>{editId ? 'Edit transaction' : 'Add transaction'}</h3>
+        <div className="form-head">
+          <div className="card-head">
+            <span className="head-icon">
+              <Icon name={editId ? 'edit' : 'plus'} />
+            </span>
+            <h3>{editId ? 'Edit transaction' : 'Add transaction'}</h3>
+          </div>
+          <Segmented
+            value={formType}
+            onChange={changeFormType}
+            options={[
+              { value: 'expense', label: 'Expense', tone: 'expense' },
+              { value: 'income', label: 'Income', tone: 'income' },
+            ]}
+          />
+        </div>
 
         <div className="form-grid">
           <label className="field">
             <span>Category</span>
             <select name="category_id" value={form.category_id} onChange={handleFormChange}>
-              <option value="">Select category</option>
-              <optgroup label="Income">
-                {incomeCats.map((c) => (
-                  <option key={c.category_id} value={c.category_id}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Expense">
-                {expenseCats.map((c) => (
-                  <option key={c.category_id} value={c.category_id}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
+              <option value="">Select {formType} category</option>
+              {formCats.map((c) => (
+                <option key={c.category_id} value={c.category_id}>
+                  {c.name}
+                </option>
+              ))}
             </select>
           </label>
 
           <label className="field">
-            <span>Amount (LKR)</span>
-            <input
-              type="number"
-              name="amount"
-              min="0"
-              step="0.01"
-              value={form.amount}
-              onChange={handleFormChange}
-              placeholder="0.00"
-            />
+            <span>Amount</span>
+            <div className="input-prefix">
+              <i>LKR</i>
+              <input
+                type="number"
+                name="amount"
+                min="0"
+                step="0.01"
+                value={form.amount}
+                onChange={handleFormChange}
+                placeholder="0.00"
+              />
+            </div>
           </label>
 
           <label className="field">
             <span>Date</span>
-            <input
-              type="date"
-              name="transaction_date"
-              value={form.transaction_date}
-              onChange={handleFormChange}
-            />
+            <input type="date" name="transaction_date" value={form.transaction_date} onChange={handleFormChange} />
           </label>
 
           <label className="field wide">
@@ -223,100 +248,102 @@ export default function Transactions() {
       )}
 
       {/* ---------- Filters ---------- */}
-      <div className="card">
-        <h3>Filter and search</h3>
-        <div className="form-grid">
-          <label className="field">
-            <span>Search</span>
-            <input
-              name="search"
-              value={filters.search}
-              onChange={handleFilterChange}
-              placeholder="Search description"
-            />
-          </label>
+      <div className="card filter-bar">
+        <div className="filter-top">
+          <div className="input-icon">
+            <Icon name="search" />
+            <input name="search" value={filters.search} onChange={handleFilterChange} placeholder="Search description..." />
+          </div>
+          <Segmented
+            value={filters.type}
+            onChange={(v) => setFilters({ ...filters, type: v, category_id: '' })}
+            options={[
+              { value: '', label: 'All' },
+              { value: 'income', label: 'Income', tone: 'income' },
+              { value: 'expense', label: 'Expense', tone: 'expense' },
+            ]}
+          />
+        </div>
 
-          <label className="field">
-            <span>Type</span>
-            <select name="type" value={filters.type} onChange={handleFilterChange}>
-              <option value="">All</option>
-              <option value="income">Income</option>
-              <option value="expense">Expense</option>
-            </select>
-          </label>
-
+        <div className="filter-grid">
           <label className="field">
             <span>Category</span>
             <select name="category_id" value={filters.category_id} onChange={handleFilterChange}>
-              <option value="">All</option>
-              {categories.map((c) => (
+              <option value="">All categories</option>
+              {filterCats.map((c) => (
                 <option key={c.category_id} value={c.category_id}>
                   {c.name}
                 </option>
               ))}
             </select>
           </label>
-
           <label className="field">
             <span>From</span>
             <input type="date" name="from" value={filters.from} onChange={handleFilterChange} />
           </label>
-
           <label className="field">
             <span>To</span>
             <input type="date" name="to" value={filters.to} onChange={handleFilterChange} />
           </label>
-
-          <div>
+          <div className="filter-clear">
             <button type="button" className="btn btn-small" onClick={() => setFilters(emptyFilters)}>
-              Clear
+              Clear filters
             </button>
           </div>
         </div>
       </div>
 
-      {/* ---------- Totals ---------- */}
-      <div className="stats">
-        <span>{transactions.length} transactions</span>
-        <span className="text-income">Income: {money(income)}</span>
-        <span className="text-expense">Expense: {money(expense)}</span>
-        <span>Balance: {money(income - expense)}</span>
-      </div>
-
-      {/* ---------- List ---------- */}
+      {/* ---------- List grouped by day ---------- */}
       {loading ? (
         <p className="muted">Loading...</p>
       ) : transactions.length === 0 ? (
-        <div className="card">
-          <p className="muted empty">No transactions found.</p>
+        <div className="card empty-state">
+          <span className="empty-icon">
+            <Icon name="list" />
+          </span>
+          <strong>No transactions found</strong>
+          <p className="muted">Add your first transaction above or change the filters.</p>
         </div>
       ) : (
-        <div className="list">
-          {transactions.map((t) => (
-            <div className="list-item" key={t.transaction_id}>
-              <div className="tx-main">
-                <span className="item-name">{t.description || t.category}</span>
-                <div className="tx-meta">
-                  <span className={`tag tag-${t.type}`}>{t.category}</span>
-                  <span>{t.transaction_date}</span>
+        <div className="card tx-card">
+          {groups.map((g) => {
+            const net = g.items.reduce((sum, t) => sum + (t.type === 'income' ? t.amount : -t.amount), 0);
+            return (
+              <div className="tx-group" key={g.date}>
+                <div className="day-head">
+                  <span>{dateLabel(g.date)}</span>
+                  <small className={net >= 0 ? 'text-income' : 'text-expense'}>
+                    {net >= 0 ? '+' : '-'} {money(Math.abs(net))}
+                  </small>
                 </div>
-              </div>
 
-              <div className="tx-right">
-                <span className={`amount text-${t.type}`}>
-                  {t.type === 'income' ? '+' : '-'} {money(t.amount)}
-                </span>
-                <div className="actions">
-                  <button className="btn btn-small" onClick={() => startEdit(t)}>
-                    Edit
-                  </button>
-                  <button className="btn btn-small btn-danger" onClick={() => handleDelete(t)}>
-                    Delete
-                  </button>
+                <div className="tx-list">
+                  {g.items.map((t) => (
+                    <div className="tx-row" key={t.transaction_id}>
+                      <span className={`recent-dot dot-${t.type}`}>
+                        <Icon name={t.type === 'income' ? 'arrowDown' : 'arrowUp'} />
+                      </span>
+                      <div className="tx-info">
+                        <strong>{t.description || t.category}</strong>
+                        <span className={`tag tag-${t.type}`}>{t.category}</span>
+                      </div>
+                      <span className={`amount text-${t.type}`}>
+                        {t.type === 'income' ? '+' : '-'} {money(t.amount)}
+                      </span>
+                      <div className="row-actions">
+                        <button className="icon-action" title="Edit" aria-label="Edit" onClick={() => startEdit(t)}>
+                          <Icon name="edit" />
+                        </button>
+                        <button className="icon-action danger" title="Delete" aria-label="Delete" onClick={() => handleDelete(t)}>
+                          <Icon name="trash" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

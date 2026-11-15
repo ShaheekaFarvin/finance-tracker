@@ -1,4 +1,5 @@
-// Finance Tracker logo: rising bars + a gold coin on a green badge
+// Finance Tracker logo: a glossy gradient badge with a growth coin
+// (a ring with a rising arrow inside) and a gold spark.
 export default function Logo({ size = 36 }) {
   return (
     <svg
@@ -11,22 +12,50 @@ export default function Logo({ size = 36 }) {
       aria-label="Finance Tracker logo"
     >
       <defs>
-        <linearGradient id="ftBg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#4a8a63" />
-          <stop offset="1" stopColor="#1f3d2b" />
+        <linearGradient id="ftBg2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#22d3ee" />
+          <stop offset="0.5" stopColor="#4f7bff" />
+          <stop offset="1" stopColor="#9b5cf6" />
         </linearGradient>
-        <linearGradient id="ftCoin" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f6e39a" />
-          <stop offset="1" stopColor="#c79a2e" />
+        <linearGradient id="ftHl2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.38" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="ftGold2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff3b0" />
+          <stop offset="1" stopColor="#f5b53d" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="18" fill="url(#ftBg)" />
-      <rect x="12" y="38" width="9" height="14" rx="3" fill="#c9ddc9" />
-      <rect x="25" y="30" width="9" height="22" rx="3" fill="#c9ddc9" />
-      <rect x="38" y="22" width="9" height="30" rx="3" fill="#c9ddc9" />
-      <circle cx="46" cy="17" r="11" fill="url(#ftCoin)" stroke="#a97f1f" strokeWidth="1.5" />
-      <circle cx="46" cy="17" r="7" fill="none" stroke="#a97f1f" strokeWidth="1.4" opacity="0.6" />
-      <path d="M42 12.5a7 7 0 0 1 4-2" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.7" />
+
+      <rect width="64" height="64" rx="19" fill="url(#ftBg2)" />
+      <rect width="64" height="36" rx="19" fill="url(#ftHl2)" />
+
+      {/* coin ring */}
+      <circle cx="31" cy="34" r="17" fill="none" stroke="#fff" strokeWidth="3.6" opacity="0.96" />
+
+      {/* rising line with arrow head */}
+      <path
+        d="M21.5 40 L28 33.5 L33 37.5 L42 27.5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="3.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M35.5 27 H42.5 V34"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="3.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* gold spark */}
+      <path
+        d="M51 8 L53 13.2 L58.2 15.2 L53 17.2 L51 22.4 L49 17.2 L43.8 15.2 L49 13.2 Z"
+        fill="url(#ftGold2)"
+      />
     </svg>
   );
 }

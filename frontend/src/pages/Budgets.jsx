@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react';
 import api, { getErrors } from '../api';
 import MonthNav from '../components/MonthNav';
+import Icon from '../components/Icon';
+import PageHeader from '../components/PageHeader';
+import { Ring } from '../components/charts';
 import { money } from '../utils/format';
 
 const now = new Date();
+
+const stateOf = (b) => (b.over_budget ? 'over' : b.percent_used >= 80 ? 'warn' : 'ok');
+const toneOf = (state) => (state === 'over' ? 'red' : state === 'warn' ? 'orange' : 'teal');
 
 export default function Budgets() {
   const [period, setPeriod] = useState({ month: now.getMonth() + 1, year: now.getFullYear() });
@@ -45,6 +51,12 @@ export default function Budgets() {
 
   // Only categories that do not have a budget this month yet
   const available = categories.filter((c) => !budgets.some((b) => b.category_id === c.category_id));
+
+  // Totals for the summary card
+  const totalLimit = budgets.reduce((sum, b) => sum + b.monthly_limit, 0);
+  const totalSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
+  const totalPct = totalLimit > 0 ? Math.round((totalSpent / totalLimit) * 100) : 0;
+  const totalTone = totalPct >= 100 ? 'red' : totalPct >= 80 ? 'orange' : 'blue';
 
   // CREATE
   const handleAdd = async (e) => {
@@ -100,22 +112,39 @@ export default function Budgets() {
     }
   };
 
-  const barClass = (pct) => (pct >= 100 ? 'over' : pct >= 80 ? 'warn' : '');
-
   return (
     <div className="stagger">
-      <div>
-        <h1>Budgets</h1>
-        <p className="muted">Set a monthly limit for each expense category.</p>
-      </div>
+      <PageHeader icon="budgets" title="Budgets" subtitle="Set a monthly limit for each expense category.">
+        <MonthNav period={period} onChange={setPeriod} />
+      </PageHeader>
 
-      <MonthNav period={period} onChange={setPeriod} />
+      {budgets.length > 0 && (
+        <div className="card budget-summary">
+          <Ring value={totalPct} size={112} stroke={10} tone={totalTone}>
+            <span className="ring-pct small">{totalPct}%</span>
+            <span className="ring-sub">used</span>
+          </Ring>
+          <div className="summary-numbers">
+            <div>
+              <small>Budgeted</small>
+              <strong>{money(totalLimit)}</strong>
+            </div>
+            <div>
+              <small>Spent</small>
+              <strong className="text-expense">{money(totalSpent)}</strong>
+            </div>
+            <div>
+              <small>{totalLimit - totalSpent >= 0 ? 'Remaining' : 'Over by'}</small>
+              <strong className={totalLimit - totalSpent >= 0 ? 'text-income' : 'text-expense'}>
+                {money(Math.abs(totalLimit - totalSpent))}
+              </strong>
+            </div>
+          </div>
+        </div>
+      )}
 
       <form className="card form-row" onSubmit={handleAdd} noValidate>
-        <select
-          value={form.category_id}
-          onChange={(e) => setForm({ ...form, category_id: e.target.value })}
-        >
+        <select value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })}>
           <option value="">{available.length ? 'Select category' : 'All categories have budgets'}</option>
           {available.map((c) => (
             <option key={c.category_id} value={c.category_id}>
@@ -123,14 +152,17 @@ export default function Budgets() {
             </option>
           ))}
         </select>
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          value={form.monthly_limit}
-          onChange={(e) => setForm({ ...form, monthly_limit: e.target.value })}
-          placeholder="Monthly limit (LKR)"
-        />
+        <div className="input-prefix grow">
+          <i>LKR</i>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.monthly_limit}
+            onChange={(e) => setForm({ ...form, monthly_limit: e.target.value })}
+            placeholder="Monthly limit"
+          />
+        </div>
         <button className="btn btn-small">Add budget</button>
       </form>
 
@@ -147,67 +179,75 @@ export default function Budgets() {
       {loading ? (
         <p className="muted">Loading...</p>
       ) : budgets.length === 0 ? (
-        <div className="card">
-          <p className="muted empty">No budgets for this month yet.</p>
+        <div className="card empty-state">
+          <span className="empty-icon">
+            <Icon name="budgets" />
+          </span>
+          <strong>No budgets for this month yet</strong>
+          <p className="muted">Pick a category and a limit above to create your first budget.</p>
         </div>
       ) : (
         <div className="grid">
-          {budgets.map((b) => (
-            <div className="card" key={b.budget_id}>
-              <div className="budget-head">
-                <span className="item-name">{b.category}</span>
-                <span className={`tag ${b.over_budget ? 'tag-expense' : b.percent_used >= 80 ? 'tag-warn' : 'tag-income'}`}>
-                  {b.over_budget ? 'Over budget' : `${b.percent_used}% used`}
-                </span>
-              </div>
+          {budgets.map((b) => {
+            const state = stateOf(b);
+            return (
+              <div className="card budget-card" key={b.budget_id}>
+                <Ring value={Math.min(b.percent_used, 100)} size={92} stroke={9} tone={toneOf(state)}>
+                  <span className="ring-pct tiny">{b.percent_used}%</span>
+                </Ring>
 
-              <div className="progress">
-                <div
-                  className={`progress-fill ${barClass(b.percent_used)}`}
-                  style={{ width: `${Math.min(b.percent_used, 100)}%` }}
-                />
-              </div>
-
-              {editId === b.budget_id ? (
-                <div className="budget-edit">
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={editLimit}
-                    onChange={(e) => setEditLimit(e.target.value)}
-                    autoFocus
-                  />
-                  <div className="actions">
-                    <button className="btn btn-small" onClick={() => saveEdit(b.budget_id)}>
-                      Save
-                    </button>
-                    <button className="btn btn-small" onClick={() => setEditId(null)}>
-                      Cancel
-                    </button>
+                <div className="budget-info">
+                  <div className="budget-title">
+                    <strong>{b.category}</strong>
+                    <span className={`tag ${state === 'over' ? 'tag-expense' : state === 'warn' ? 'tag-warn' : 'tag-income'}`}>
+                      {state === 'over' ? 'Over' : state === 'warn' ? 'Close' : 'On track'}
+                    </span>
                   </div>
+
+                  {editId === b.budget_id ? (
+                    <div className="budget-edit">
+                      <div className="input-prefix">
+                        <i>LKR</i>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={editLimit}
+                          onChange={(e) => setEditLimit(e.target.value)}
+                          autoFocus
+                        />
+                      </div>
+                      <div className="row-actions">
+                        <button className="icon-action ok" title="Save" aria-label="Save" onClick={() => saveEdit(b.budget_id)}>
+                          <Icon name="check" />
+                        </button>
+                        <button className="icon-action" title="Cancel" aria-label="Cancel" onClick={() => setEditId(null)}>
+                          <Icon name="x" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="budget-sub">
+                        {money(b.spent)} of {money(b.monthly_limit)}
+                      </p>
+                      <p className={`budget-left ${b.over_budget ? 'text-expense' : 'text-income'}`}>
+                        {b.over_budget ? `Over by ${money(-b.remaining)}` : `${money(b.remaining)} left`}
+                      </p>
+                      <div className="row-actions">
+                        <button className="icon-action" title="Edit limit" aria-label="Edit limit" onClick={() => startEdit(b)}>
+                          <Icon name="edit" />
+                        </button>
+                        <button className="icon-action danger" title="Delete" aria-label="Delete" onClick={() => handleDelete(b)}>
+                          <Icon name="trash" />
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
-              ) : (
-                <>
-                  <div className="budget-meta">
-                    <span>Spent {money(b.spent)}</span>
-                    <span>Limit {money(b.monthly_limit)}</span>
-                  </div>
-                  <div className={`budget-left ${b.over_budget ? 'text-expense' : 'text-income'}`}>
-                    {b.over_budget ? `Over by ${money(-b.remaining)}` : `${money(b.remaining)} left`}
-                  </div>
-                  <div className="actions">
-                    <button className="btn btn-small" onClick={() => startEdit(b)}>
-                      Edit
-                    </button>
-                    <button className="btn btn-small btn-danger" onClick={() => handleDelete(b)}>
-                      Delete
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          ))}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

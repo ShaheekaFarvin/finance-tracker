@@ -20,19 +20,27 @@ const typeRule = body('type')
   .withMessage('Type must be income or expense');
 
 // READ: GET /api/categories?type=expense
+// Also returns how many transactions each category has and their total (LEFT JOIN + GROUP BY)
 router.get('/', async (req, res) => {
   try {
-    let sql = 'SELECT category_id, name, type FROM categories WHERE user_id = ?';
+    let sql = `
+      SELECT c.category_id, c.name, c.type,
+             COUNT(t.transaction_id) AS tx_count,
+             COALESCE(SUM(t.amount), 0) AS total
+      FROM categories c
+      LEFT JOIN transactions t
+             ON t.category_id = c.category_id AND t.user_id = c.user_id
+      WHERE c.user_id = ?`;
     const params = [req.user.user_id];
 
     if (req.query.type === 'income' || req.query.type === 'expense') {
-      sql += ' AND type = ?';
+      sql += ' AND c.type = ?';
       params.push(req.query.type);
     }
-    sql += ' ORDER BY type, name';
+    sql += ' GROUP BY c.category_id, c.name, c.type ORDER BY c.type, c.name';
 
     const [rows] = await pool.execute(sql, params);
-    res.json(rows);
+    res.json(rows.map((r) => ({ ...r, tx_count: Number(r.tx_count), total: Number(r.total) })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ errors: ['Server error'] });

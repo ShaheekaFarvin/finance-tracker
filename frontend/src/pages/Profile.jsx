@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { MONTHS } from '../utils/format';
 import { compressImage } from '../utils/image';
 import Avatar from '../components/Avatar';
+import Icon from '../components/Icon';
+import MiniStat from '../components/MiniStat';
 
 // '2026-11-12 09:30:00' -> 'November 2026'
 const memberSince = (value) => {
@@ -143,46 +145,52 @@ export default function Profile() {
 
   return (
     <div className="stagger">
-      <div className="card profile-head">
-        <Avatar user={shown} />
-        <div className="profile-info">
-          <h2>{shown?.name}</h2>
-          <p className="muted">{shown?.email}</p>
-          {shown?.created_at && <span className="badge-line">Member since {memberSince(shown.created_at)}</span>}
-
-          <ErrorBox errors={photoErrors} />
-          <div className="photo-actions">
-            <label className="btn btn-small file-btn">
-              {shown?.avatar ? 'Change photo' : 'Upload photo'}
-              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={choosePhoto} hidden />
-            </label>
-            {shown?.avatar && (
-              <button type="button" className="btn btn-small btn-danger" onClick={removePhoto}>
-                Remove
-              </button>
+      <div className="card profile-card">
+        <div className="profile-cover" />
+        <div className="profile-body">
+          <Avatar user={shown} />
+          <div className="profile-info">
+            <h2>{shown?.name}</h2>
+            <p className="profile-line">
+              <Icon name="mail" /> {shown?.email}
+            </p>
+            {shown?.created_at && (
+              <p className="profile-line">
+                <Icon name="calendar" /> Member since {memberSince(shown.created_at)}
+              </p>
             )}
+
+            <ErrorBox errors={photoErrors} />
+            <div className="photo-actions">
+              <label className="btn btn-small file-btn">
+                <Icon name="camera" />
+                {shown?.avatar ? 'Change photo' : 'Upload photo'}
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={choosePhoto} hidden />
+              </label>
+              {shown?.avatar && (
+                <button type="button" className="btn btn-small btn-danger" onClick={removePhoto}>
+                  Remove
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="grid stat-grid">
-        <div className="card">
-          <h3>Transactions</h3>
-          <div className="value">{stats ? stats.transactions : '...'}</div>
-        </div>
-        <div className="card">
-          <h3>Categories</h3>
-          <div className="value">{stats ? stats.categories : '...'}</div>
-        </div>
-        <div className="card">
-          <h3>Budgets</h3>
-          <div className="value">{stats ? stats.budgets : '...'}</div>
-        </div>
+      <div className="mini-stats three">
+        <MiniStat icon="list" label="Transactions" value={stats ? stats.transactions : '...'} />
+        <MiniStat icon="categories" label="Categories" value={stats ? stats.categories : '...'} />
+        <MiniStat icon="budgets" label="Budgets" value={stats ? stats.budgets : '...'} />
       </div>
 
       <div className="grid grid-2">
         <form className="card" onSubmit={saveProfile} noValidate>
-          <h3>Edit profile</h3>
+          <div className="card-head">
+            <span className="head-icon">
+              <Icon name="user" />
+            </span>
+            <h3>Edit profile</h3>
+          </div>
           <ErrorBox errors={profileErrors} />
           <label className="field">
             <span>Full name</span>
@@ -196,7 +204,12 @@ export default function Profile() {
         </form>
 
         <form className="card" onSubmit={changePassword} noValidate>
-          <h3>Change password</h3>
+          <div className="card-head">
+            <span className="head-icon">
+              <Icon name="lock" />
+            </span>
+            <h3>Change password</h3>
+          </div>
           <ErrorBox errors={pwErrors} />
           <label className="field">
             <span>Current password</span>
@@ -231,7 +244,12 @@ export default function Profile() {
       </div>
 
       <form className="card danger-card" onSubmit={deleteAccount} noValidate>
-        <h3>Delete account</h3>
+        <div className="card-head">
+          <span className="head-icon danger">
+            <Icon name="shield" />
+          </span>
+          <h3>Delete account</h3>
+        </div>
         <p className="muted">
           This removes your account together with all your categories, transactions and budgets. It cannot be undone.
         </p>

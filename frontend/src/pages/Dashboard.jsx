@@ -83,13 +83,11 @@ function GreetingCard({ name, trend }) {
 
   return (
     <div className="card span-8 dash-greeting">
-      <div className="greet-top">
-        <div>
-          <p className="greet-hello">{greeting(clock.getHours())},</p>
-          <h2 className="greet-name">{name}</h2>
-          <p className="muted greet-sub">Stay on track and make every rupee count.</p>
-        </div>
+      <div className="greet-left">
         <span className="time-pill">{time}</span>
+        <p className="greet-hello">{greeting(clock.getHours())},</p>
+        <h2 className="greet-name">{name}</h2>
+        <p className="muted greet-sub">Stay on track and make every rupee count.</p>
       </div>
       <div className="greet-chart">
         <GlowLine values={trend.map((t) => t.expense)} />
@@ -160,7 +158,7 @@ function SavingsCard({ totals, period }) {
             </div>
           </div>
         </div>
-        <Ring value={rate} size={150} tone="blue" />
+        <Ring value={rate} size={124} tone="blue" />
       </div>
     </div>
   );
@@ -175,7 +173,7 @@ function BudgetRingCard({ budgets }) {
   return (
     <div className="card span-4 center-card">
       <h3>Budget used</h3>
-      <Ring value={pct} size={150} tone={tone}>
+      <Ring value={pct} size={124} tone={tone}>
         <span className="ring-pct">{limit > 0 ? `${pct}%` : '--'}</span>
         <span className="ring-sub">{limit > 0 ? `of ${compact(limit)}` : 'No budgets yet'}</span>
       </Ring>
@@ -341,7 +339,7 @@ function CategoryCard({ byCategory, expense }) {
       ) : (
         <>
           <div className="donut-wrap">
-            <Donut segments={segments} size={150}>
+            <Donut segments={segments} size={124}>
               <span className="ring-pct small">{compact(expense)}</span>
               <span className="ring-sub">Spent</span>
             </Donut>
