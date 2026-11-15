@@ -4,9 +4,12 @@ import MonthNav from '../components/MonthNav';
 import Icon from '../components/Icon';
 import PageHeader from '../components/PageHeader';
 import { Ring } from '../components/charts';
-import { money } from '../utils/format';
 
 const now = new Date();
+
+// Whole rupees on the cards (shorter, so the text fits)
+const moneyWhole = (n) =>
+  new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', maximumFractionDigits: 0 }).format(n);
 
 const stateOf = (b) => (b.over_budget ? 'over' : b.percent_used >= 80 ? 'warn' : 'ok');
 const toneOf = (state) => (state === 'over' ? 'red' : state === 'warn' ? 'orange' : 'teal');
@@ -127,16 +130,16 @@ export default function Budgets() {
           <div className="summary-numbers">
             <div>
               <small>Budgeted</small>
-              <strong>{money(totalLimit)}</strong>
+              <strong>{moneyWhole(totalLimit)}</strong>
             </div>
             <div>
               <small>Spent</small>
-              <strong className="text-expense">{money(totalSpent)}</strong>
+              <strong className="text-expense">{moneyWhole(totalSpent)}</strong>
             </div>
             <div>
               <small>{totalLimit - totalSpent >= 0 ? 'Remaining' : 'Over by'}</small>
               <strong className={totalLimit - totalSpent >= 0 ? 'text-income' : 'text-expense'}>
-                {money(Math.abs(totalLimit - totalSpent))}
+                {moneyWhole(Math.abs(totalLimit - totalSpent))}
               </strong>
             </div>
           </div>
@@ -187,7 +190,7 @@ export default function Budgets() {
           <p className="muted">Pick a category and a limit above to create your first budget.</p>
         </div>
       ) : (
-        <div className="grid">
+        <div className="grid budget-grid">
           {budgets.map((b) => {
             const state = stateOf(b);
             return (
@@ -229,10 +232,10 @@ export default function Budgets() {
                   ) : (
                     <>
                       <p className="budget-sub">
-                        {money(b.spent)} of {money(b.monthly_limit)}
+                        {moneyWhole(b.spent)} of {moneyWhole(b.monthly_limit)}
                       </p>
                       <p className={`budget-left ${b.over_budget ? 'text-expense' : 'text-income'}`}>
-                        {b.over_budget ? `Over by ${money(-b.remaining)}` : `${money(b.remaining)} left`}
+                        {b.over_budget ? `Over by ${moneyWhole(-b.remaining)}` : `${moneyWhole(b.remaining)} left`}
                       </p>
                       <div className="row-actions">
                         <button className="icon-action" title="Edit limit" aria-label="Edit limit" onClick={() => startEdit(b)}>

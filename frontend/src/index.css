@@ -625,12 +625,6 @@ select optgroup {
   display: none;
 }
 
-@media (max-height: 640px) {
-  .sidebar {
-    overflow-y: auto;
-  }
-}
-
 /* ---------- Avatar ---------- */
 .avatar {
   width: 84px;
@@ -799,6 +793,7 @@ select optgroup {
 
 .tag {
   display: inline-block;
+  white-space: nowrap;
   padding: 4px 12px;
   border-radius: 999px;
   border: 1px solid var(--row-border);
@@ -2096,9 +2091,9 @@ select optgroup {
 }
 .budget-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 4px 10px;
 }
 .budget-sub {
   margin: 0;
@@ -2312,6 +2307,58 @@ select optgroup {
 .auth-chart {
   max-width: 380px;
   opacity: 0.9;
+}
+
+
+/* budget cards get more room: 3 per row instead of 4 */
+.budget-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+}
+.budget-card .ring-pct.tiny {
+  font-size: 1rem;
+}
+
+/* short screens (for example Windows display scaling 125% / 150%):
+   make the icon rail smaller so it fits without scrollbars */
+@media (min-width: 901px) and (max-height: 780px) {
+  .sidebar {
+    gap: 8px;
+    padding: 12px 0 10px;
+  }
+  .side-nav {
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .side-nav a {
+    width: 44px;
+    height: 44px;
+  }
+  .side-nav a .icon {
+    width: 21px;
+    height: 21px;
+  }
+  .sidebar-foot {
+    gap: 4px;
+  }
+  .rail-btn {
+    gap: 2px;
+    padding: 3px 4px;
+  }
+  .user-card {
+    gap: 4px;
+  }
+  .avatar-sm {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (min-width: 901px) and (max-height: 520px) {
+  .sidebar {
+    overflow-y: auto;
+  }
+  .side-nav a::after {
+    display: none; /* tooltips would need a horizontal scrollbar */
+  }
 }
 
 @media (min-width: 901px) {
