@@ -153,14 +153,14 @@ button.tx:hover, .tx-item:hover .tx { transform: perspective(700px) translateZ(1
 .savings strong { font-size: 1.25rem; }
 .savings > b { padding: 4px 10px; border-radius: 99px; background: var(--sunken); font-size: 0.82rem; }
 .menu { margin: 12px 0 18px; }
-.menu a, .menu button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 0 6px; border: 0; background: transparent; color: var(--text); font-weight: 600; text-align: left; }
-.menu a:hover, .menu button:hover { text-decoration: none; color: var(--brass); }
+.menu > a, .menu > button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 0 6px; border: 0; background: transparent; color: var(--text); font-weight: 600; text-align: left; }
+.menu > a:hover, .menu > button:hover { text-decoration: none; color: var(--brass); }
 .menu .icon { width: 22px; height: 22px; }
 .menu span { flex: 1; }
-.switch { position: relative; width: 44px; height: 24px; border-radius: 99px; background: var(--line-strong); }
-.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
-[aria-checked='true'] .switch { background: var(--gold); }
-[aria-checked='true'] .switch::after { transform: translateX(20px); }
+.toggle-knob { position: relative; width: 44px; height: 24px; border-radius: 99px; background: var(--line-strong); }
+.toggle-knob::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
+[aria-checked='true'] .toggle-knob { background: var(--gold); }
+[aria-checked='true'] .toggle-knob::after { transform: translateX(20px); }
 .quote { position: relative; isolation: isolate; overflow: hidden; padding: 44px 28px; border-radius: 22px; text-align: center; }
 .quote .wave { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.6; }
 .quote blockquote { font-family: var(--display); font-size: 1.35rem; color: #ffe9c2; }
@@ -187,9 +187,8 @@ button.tx:hover, .tx-item:hover .tx { transform: perspective(700px) translateZ(1
 .sidebar, .tabbar { background: var(--side); }
 .topbar { display: none; }
 /* home wears the same gold-dust style as the quote card */
-.home .card, .home .insight, .home .balance-card { position: relative; isolation: isolate; overflow: hidden; }
-.home .card > .wave, .home .insight > .wave, .home .balance-card > .wave { position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; height: 100%; max-height: 240px; opacity: 0.38; pointer-events: none; }
-.home .balance-card > .wave { opacity: 0.55; }
+.home .card, .home .insight { position: relative; isolation: isolate; overflow: hidden; }
+.home .card > .wave, .home .insight > .wave { position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; height: 100%; max-height: 240px; opacity: 0.38; pointer-events: none; }
 .home .card, .home .insight, .home .quote { border-color: #4a3a22; box-shadow: 0 24px 40px -30px #d3953f66; }
 .home .card-head h2, .home .insight strong, .home .hello h1 { font-family: var(--display); font-weight: 600; color: #ffe9c2; }
 .home .card-head h2 { font-size: 1.2rem; }
@@ -226,3 +225,26 @@ button.tx:hover, .tx-item:hover .tx { transform: perspective(700px) translateZ(1
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Balance card: a black metal bank card, the same in both themes */
+.balance-card.metal { --text: #f6efe4; --muted: #cdbfa5; --income: #6fd68c; --expense: #ff8077; --sunken: #ffffff14; --brass: #f0c27b;
+  display: flex; flex-direction: column; min-height: 238px; padding: 18px 22px; color: var(--text); border-color: #b88a45;
+  background:
+    radial-gradient(circle at 108% 118%, transparent 130px, #d8a85a26 131px, transparent 132px) 0 0 / 100% 100%,
+    repeating-radial-gradient(circle at 108% 118%, transparent 0 15px, #d8a85a1f 15px 16px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.75' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .93 0 0 0 0 .8 .9 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='600' height='300' filter='url(%23b)' opacity='.34'/%3E%3C/svg%3E") center / cover,
+    linear-gradient(115deg, #2b2722, #100f0d 35%, #2a251e 62%, #0a0908);
+  box-shadow: 0 26px 36px -22px #000c, inset 0 1px 0 #ffe7bd55; }
+.metal > :not(.metal-sheen) { position: relative; z-index: 1; }
+.metal-top, .metal-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.metal-brand { font-family: var(--display); font-size: 1.35rem; font-weight: 600; color: #efc47e; }
+.metal-chip { width: 46px; height: 35px; border-radius: 7px; box-shadow: 0 2px 5px #0009; }
+.metal .balance-label { margin-top: 14px; color: var(--muted); }
+.metal .balance-label h2 { font-size: 0.86rem; font-weight: 500; }
+.metal .balance-label .icon-btn { color: var(--text); }
+.metal .balance { text-shadow: 0 2px 3px #000; }
+.metal-foot { margin-top: auto; padding-top: 14px; flex-wrap: wrap; align-items: flex-end; }
+.metal-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.86rem; color: #e8c98f; text-shadow: 0 -1px 0 #000, 0 1px 0 #fff3; }
+.metal .delta { margin: 0 0 0 auto; font-size: 0.76rem; white-space: nowrap; }
+.amount-box input[type='number'] { appearance: textfield; -moz-appearance: textfield; }
+.amount-box input::-webkit-inner-spin-button, .amount-box input::-webkit-outer-spin-button { appearance: none; margin: 0; }

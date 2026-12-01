@@ -1,0 +1,46 @@
+/* ---------- Light theme: warm ivory with deeper gold ---------- */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f8f4ec;
+  --surface: #fffdf9;
+  --sunken: #f1eadd;
+  --line: #e7ddca;
+  --line-strong: #d3c2a1;
+  --text: #241c10;
+  --muted: #6b604e;
+  --primary: #d99f45;
+  --link: #855709;
+  --brass: #8c5b0b;
+  --income: #12722f;
+  --expense: #b92d25;
+  --warn: #8a5a00;
+  --income-soft: #e0f2e3;
+  --expense-soft: #fbe5e2;
+  --warn-soft: #fbeecb;
+  --side: #fffdf9;
+  --shadow: 0 18px 40px -28px #6b4a1a55;
+}
+[data-theme='light'] body { background: radial-gradient(900px 600px at 80% -10%, #f1d29a55, transparent), var(--bg); background-attachment: fixed; }
+[data-theme='light'] :is(.card, .goal, .insight, .savings, .quote, .tx, .actions span) { background: linear-gradient(160deg, #fffefb, #fbf6ec); }
+[data-theme='light'] .card .tx { background: transparent; }
+[data-theme='light'] .actions span { box-shadow: 0 6px 0 #e3d5b8; }
+[data-theme='light'] .home :is(.card, .insight, .quote) { border-color: #e3cfa6; box-shadow: 0 24px 40px -30px #a8731f66; }
+[data-theme='light'] :is(.home .card-head h2, .home .insight strong, .home .hello h1, .quote blockquote) { color: #4a3208; }
+[data-theme='light'] .auth-card { background: #fffdf9ee; box-shadow: 0 40px 70px -40px #7a551c88; }
+[data-theme='light'] .donut { filter: drop-shadow(0 6px 0 #6b4a1a22); }
+[data-theme='light'] .insight-icon .icon { filter: none; }
+[data-theme='light'] .logo-float { filter: drop-shadow(0 6px 0 #d9b980) drop-shadow(0 0 22px #e0a24a55); }
+[data-theme='light'] .goal-art { color: #ffe7bd; }
+[data-theme='light'] .spark-line { stroke: #b57a18; }
+[data-theme='light'] .spark-dot { stroke: #8c5b0b; }
+[data-theme='light'] :is(.side-nav a, .side-foot button, .user-card, .sidebar, .user-card strong) { color: var(--text); }
+[data-theme='light'] :is(.side-nav a:hover, .user-card:hover) { background: var(--sunken); color: var(--text); }
+[data-theme='light'] .side-nav a.active { background: #e7b15c33; color: var(--brass); }
+[data-theme='light'] .user-card { border-top-color: var(--line); }
+
+/* theme picker in the profile menu */
+.theme-row { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 0 6px; font-weight: 600; }
+.theme-row > .icon { width: 22px; height: 22px; }
+.theme-row > span { flex: 1; }
+.theme-row .segmented { margin: 0; }
+.theme-row .segmented button { min-height: 32px; padding: 0 14px; }

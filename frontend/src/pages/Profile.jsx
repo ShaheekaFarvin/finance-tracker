@@ -6,6 +6,8 @@ import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Errors from '../components/Errors';
 import Quote from '../components/Quote';
+import Segmented from '../components/Segmented';
+import { getTheme, saveTheme } from '../utils/theme';
 import { change, isoDate, moneyWhole } from '../utils/format';
 import { getPref, setPref } from '../utils/prefs';
 import { notify } from '../utils/toast';
@@ -22,6 +24,12 @@ export default function Profile() {
   const [overall, setOverall] = useState(null);
   const [errors, setErrors] = useState([]);
   const [alerts, setAlerts] = useState(() => getPref('notifications', true));
+  const [theme, setTheme] = useState(getTheme);
+
+  const pickTheme = (value) => {
+    saveTheme(value);
+    setTheme(value);
+  };
 
   useEffect(() => {
     api
@@ -70,10 +78,23 @@ export default function Profile() {
             <Icon name="right" />
           </Link>
         ))}
+        <div className="theme-row">
+          <Icon name={theme === 'light' ? 'sun' : 'moon'} />
+          <span>Theme</span>
+          <Segmented
+            label="Theme"
+            value={theme}
+            onChange={pickTheme}
+            options={[
+              { value: 'dark', label: 'Dark' },
+              { value: 'light', label: 'Light' },
+            ]}
+          />
+        </div>
         <button type="button" role="switch" aria-checked={alerts} onClick={toggle}>
           <Icon name="bell" />
           <span>Notifications</span>
-          <i className="switch" />
+          <i className="toggle-knob" />
         </button>
         <button
           type="button"

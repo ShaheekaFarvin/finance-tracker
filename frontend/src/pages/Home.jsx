@@ -6,7 +6,6 @@ import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
 import Errors from '../components/Errors';
-import Spark from '../components/Spark';
 import TxRow from '../components/TxRow';
 import CategoryDonut from '../components/Donut';
 import Wave from '../components/Wave';
@@ -14,6 +13,7 @@ import Quote from '../components/Quote';
 import { Meter } from '../components/charts';
 import { budgetState, change, isoDate, money, moneyWhole, MONTHS } from '../utils/format';
 import { getPref, setPref } from '../utils/prefs';
+import Chip from '../components/Chip';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -38,10 +38,9 @@ function insight({ saved, saved_before }) {
   return ['Start tracking', 'Add your income and expenses to see how you are doing.'];
 }
 
-function Balance({ overall, trend }) {
+function Balance({ overall, name }) {
   const [hidden, setHidden] = useState(() => getPref('hideBalance', false));
   const diff = overall.last_month_balance > 0 ? change(overall.balance, overall.last_month_balance) : null;
-  const running = trend.map((_, i) => trend.slice(0, i + 1).reduce((s, t) => s + t.income - t.expense, 0));
   const text = money(overall.balance);
 
   const toggle = () => {
@@ -50,9 +49,11 @@ function Balance({ overall, trend }) {
   };
 
   return (
-    <section className="balance-card">
-      <Wave />
-      <Spark values={running} className="balance-spark" />
+    <section className="balance-card metal">
+      <div className="metal-top">
+        <span className="metal-brand">Finora</span>
+        <Chip />
+      </div>
       <div className="balance-label">
         <h2>Total Balance</h2>
         <button type="button" className="icon-btn" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? 'Show balance' : 'Hide balance'}>
@@ -63,15 +64,18 @@ function Balance({ overall, trend }) {
         {hidden ? 'Rs. ••••••' : text.slice(0, -3)}
         {!hidden && <small>{text.slice(-3)}</small>}
       </p>
-      {diff !== null && !hidden && (
-        <p className="delta">
-          <b className={diff >= 0 ? 'income' : 'expense'}>
-            <Icon name={diff >= 0 ? 'arrowUp' : 'arrowDown'} /> {diff >= 0 ? '+' : ''}
-            {diff}%
-          </b>{' '}
-          vs last month
-        </p>
-      )}
+      <div className="metal-foot">
+        <span className="metal-name">{name}</span>
+        {diff !== null && !hidden && (
+          <p className="delta">
+            <b className={diff >= 0 ? 'income' : 'expense'}>
+              <Icon name={diff >= 0 ? 'arrowUp' : 'arrowDown'} /> {diff >= 0 ? '+' : ''}
+              {diff}%
+            </b>{' '}
+            vs last month
+          </p>
+        )}
+      </div>
     </section>
   );
 }
@@ -116,7 +120,7 @@ export default function Home() {
       ) : (
         <div className="columns">
           <div className="column">
-            <Balance overall={data.overall} trend={data.trend} />
+            <Balance overall={data.overall} name={user?.name} />
             <nav className="actions" aria-label="Quick actions">
               {ACTIONS.map((a) => (
                 <Link key={a.label} to={a.to}>
