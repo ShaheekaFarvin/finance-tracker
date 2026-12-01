@@ -10,7 +10,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-const LABELS = { categories: 'Category', transactions: 'Transaction', budgets: 'Budget' };
+const LABELS = { categories: 'Category', transactions: 'Transaction', budgets: 'Budget', goals: 'Goal' };
 const VERBS = { post: 'added', put: 'updated', delete: 'deleted' };
 const firstName = (user) => (user?.name || '').split(' ')[0];
 

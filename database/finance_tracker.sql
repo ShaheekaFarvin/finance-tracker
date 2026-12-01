@@ -8,6 +8,7 @@ CREATE DATABASE IF NOT EXISTS finance_tracker
 USE finance_tracker;
 
 -- Drop in reverse order of dependency (safe re-run while developing)
+DROP TABLE IF EXISTS goals;
 DROP TABLE IF EXISTS budgets;
 DROP TABLE IF EXISTS transactions;
 DROP TABLE IF EXISTS categories;
@@ -68,4 +69,18 @@ CREATE TABLE budgets (
     FOREIGN KEY (category_id) REFERENCES categories(category_id)
     ON DELETE CASCADE,
   CONSTRAINT uq_budget UNIQUE (user_id, category_id, month, year)
+) ENGINE=InnoDB;
+
+-- 5) GOALS (savings targets)
+CREATE TABLE IF NOT EXISTS goals (
+  goal_id    INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT UNSIGNED  NOT NULL,
+  name       VARCHAR(80)   NOT NULL,
+  target     DECIMAL(10,2) NOT NULL CHECK (target > 0),
+  saved      DECIMAL(10,2) NOT NULL DEFAULT 0,
+  image      MEDIUMTEXT    NULL,
+  created_at TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_goals_user
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+    ON DELETE CASCADE
 ) ENGINE=InnoDB;

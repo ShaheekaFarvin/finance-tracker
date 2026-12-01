@@ -1,6 +1,6 @@
 // Cards lean towards the mouse. One listener for the whole app.
 // Skipped on touch screens and when the user turned animations off.
-const TARGETS = '.bento > .card, .grid > .card, .mini-stat, .auth-shell, .profile-card';
+const TARGETS = '.balance-card, .tilt';
 const MAX = 9; // degrees
 
 export function initTilt() {

@@ -1,173 +1,136 @@
 import { useEffect, useState } from 'react';
 import api, { getErrors } from '../api';
+import Icon from '../components/Icon';
+import PageHeader from '../components/PageHeader';
+import Confirm from '../components/Confirm';
+import Errors from '../components/Errors';
+import { moneyWhole } from '../utils/format';
 
-export default function Categories() {
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+const checkName = (name) => (!name ? 'Category name is required' : name.length > 60 ? 'Name must be 60 characters or less' : '');
+
+function Column({ type, title, items, onChanged, onRemove }) {
+  const [name, setName] = useState('');
+  const [edit, setEdit] = useState(null); // { id, name }
   const [errors, setErrors] = useState([]);
-  const [form, setForm] = useState({ name: '', type: 'expense' });
-  const [editId, setEditId] = useState(null);
-  const [editName, setEditName] = useState('');
 
-  // READ
-  const load = async () => {
+  const run = async (value, request, after) => {
+    const problem = checkName(value);
+    if (problem) return setErrors([problem]);
+    setErrors([]);
     try {
-      const res = await api.get('/categories');
-      setCategories(res.data);
+      await request();
+      after();
+      onChanged();
     } catch (err) {
       setErrors(getErrors(err));
-    } finally {
-      setLoading(false);
     }
   };
+
+  const add = (e) => {
+    e.preventDefault();
+    const value = name.trim();
+    run(value, () => api.post('/categories', { name: value, type }), () => setName(''));
+  };
+
+  const save = (e) => {
+    e.preventDefault();
+    const value = edit.name.trim();
+    run(value, () => api.put(`/categories/${edit.id}`, { name: value }), () => setEdit(null));
+  };
+
+  return (
+    <section className="card span-6">
+      <div className="card-head">
+        <h2>{title}</h2>
+        <span className="muted">{items.length}</span>
+      </div>
+      <form className="inline-form" onSubmit={add} noValidate>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={`New ${type} category`} aria-label={`New ${type} category`} />
+        <button className="btn">Add</button>
+      </form>
+      <Errors list={errors} />
+      <ul className="rows">
+        {items.map((c) => (
+          <li className="row" key={c.category_id}>
+            {edit?.id === c.category_id ? (
+              <form className="inline-form" onSubmit={save} noValidate>
+                <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} maxLength={60} aria-label="Category name" autoFocus />
+                <button className="icon-btn" aria-label="Save">
+                  <Icon name="check" />
+                </button>
+                <button type="button" className="icon-btn" aria-label="Cancel" onClick={() => setEdit(null)}>
+                  <Icon name="x" />
+                </button>
+              </form>
+            ) : (
+              <>
+                <div className="row-main">
+                  <strong>{c.name}</strong>
+                  <small>
+                    {c.tx_count === 0 ? 'Not used yet' : `${c.tx_count} ${c.tx_count === 1 ? 'transaction' : 'transactions'}, ${moneyWhole(c.total)}`}
+                  </small>
+                </div>
+                <div className="row-actions">
+                  <button type="button" className="icon-btn" aria-label={`Rename ${c.name}`} onClick={() => setEdit({ id: c.category_id, name: c.name })}>
+                    <Icon name="edit" />
+                  </button>
+                  <button type="button" className="icon-btn danger" aria-label={`Delete ${c.name}`} onClick={() => onRemove(c)}>
+                    <Icon name="trash" />
+                  </button>
+                </div>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function Categories() {
+  const [categories, setCategories] = useState(null);
+  const [errors, setErrors] = useState([]);
+  const [removing, setRemoving] = useState(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     api
       .get('/categories')
       .then((res) => setCategories(res.data))
-      .catch((err) => setErrors(getErrors(err)))
-      .finally(() => setLoading(false));
-  }, []);
+      .catch((err) => setErrors(getErrors(err)));
+  }, [reload]);
 
-  // CREATE
-  const handleAdd = async (e) => {
-    e.preventDefault();
-    const name = form.name.trim();
-    if (!name) return setErrors(['Category name is required']);
-    if (name.length > 60) return setErrors(['Name must be 60 characters or less']);
-
+  const remove = async () => {
+    const target = removing;
+    setRemoving(null);
     setErrors([]);
     try {
-      await api.post('/categories', { name, type: form.type });
-      setForm({ ...form, name: '' });
-      load();
+      await api.delete(`/categories/${target.category_id}`);
+      setReload((n) => n + 1);
     } catch (err) {
       setErrors(getErrors(err));
     }
-  };
-
-  // UPDATE (name only)
-  const startEdit = (c) => {
-    setEditId(c.category_id);
-    setEditName(c.name);
-    setErrors([]);
-  };
-
-  const saveEdit = async (id) => {
-    const name = editName.trim();
-    if (!name) return setErrors(['Category name is required']);
-    if (name.length > 60) return setErrors(['Name must be 60 characters or less']);
-
-    setErrors([]);
-    try {
-      await api.put(`/categories/${id}`, { name });
-      setEditId(null);
-      load();
-    } catch (err) {
-      setErrors(getErrors(err));
-    }
-  };
-
-  // DELETE
-  const handleDelete = async (c) => {
-    if (!window.confirm(`Delete "${c.name}"?`)) return;
-    setErrors([]);
-    try {
-      await api.delete(`/categories/${c.category_id}`);
-      load();
-    } catch (err) {
-      // e.g. "This category has transactions. Delete them first."
-      setErrors(getErrors(err));
-    }
-  };
-
-  const renderCard = (type, title) => {
-    const items = categories.filter((c) => c.type === type);
-
-    return (
-      <div className="card">
-        <h3>{title}</h3>
-        <div className="list">
-          {items.length === 0 && <p className="muted empty">No categories yet.</p>}
-
-          {items.map((c) => (
-            <div className="list-item" key={c.category_id}>
-              {editId === c.category_id ? (
-                <>
-                  <input
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    maxLength={60}
-                    autoFocus
-                  />
-                  <div className="actions">
-                    <button className="btn btn-small" onClick={() => saveEdit(c.category_id)}>
-                      Save
-                    </button>
-                    <button className="btn btn-small" onClick={() => setEditId(null)}>
-                      Cancel
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span className="item-name">{c.name}</span>
-                  <div className="actions">
-                    <button className="btn btn-small" onClick={() => startEdit(c)}>
-                      Edit
-                    </button>
-                    <button className="btn btn-small btn-danger" onClick={() => handleDelete(c)}>
-                      Delete
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
   };
 
   return (
-    <div className="stagger">
-      <div>
-        <h1>Categories</h1>
-        <p className="muted">Organise your income and expenses.</p>
-      </div>
-
-      <form className="card form-row" onSubmit={handleAdd} noValidate>
-        <input
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          placeholder="New category name"
-          maxLength={60}
-        />
-        <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-          <option value="expense">Expense</option>
-          <option value="income">Income</option>
-        </select>
-        <button className="btn btn-small">Add</button>
-      </form>
-
-      {errors.length > 0 && (
-        <div>
-          <div className="error-box">
-            {errors.map((e) => (
-              <div key={e}>{e}</div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {loading ? (
-        <p className="muted">Loading...</p>
+    <>
+      <PageHeader title="Categories" subtitle="The labels you sort your money into." />
+      <Errors list={errors} />
+      {!categories ? (
+        errors.length === 0 && <div className="skeleton" aria-label="Loading" />
       ) : (
-        <div className="grid grid-2">
-          {renderCard('income', 'Income categories')}
-          {renderCard('expense', 'Expense categories')}
+        <div className="grid align-start">
+          {[
+            ['expense', 'Expense categories'],
+            ['income', 'Income categories'],
+          ].map(([type, title]) => (
+            <Column key={type} type={type} title={title} items={categories.filter((c) => c.type === type)} onChanged={() => setReload((n) => n + 1)} onRemove={setRemoving} />
+          ))}
         </div>
       )}
-    </div>
+      {removing && (
+        <Confirm title="Delete category?" text={`"${removing.name}" will be removed, along with any budgets set for it.`} onClose={() => setRemoving(null)} onConfirm={remove} />
+      )}
+    </>
   );
 }

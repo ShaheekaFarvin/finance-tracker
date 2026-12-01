@@ -1,17 +1,23 @@
-# Finance Tracker
+# Finora
 
-Track income, expenses and monthly budgets in Sri Lankan rupees.
+Track. Plan. Grow. A personal finance app in Sri Lankan rupees.
 
 **Stack:** React 19 + Vite (frontend), Express 5 (API), MySQL / MariaDB (database).
 
 ## Features
 
-- Sign up, log in, change password, profile photo, delete account
+- Welcome, sign up and log in
+- Home: total balance (can be hidden), quick actions, spending overview, budget notifications
+- Analytics for this month, 3 months or 1 year
 - Add, edit, delete, search and filter transactions
-- Your own income and expense categories
-- Monthly budgets with "close to limit" and "over budget" warnings
-- Overview with balance, 6-month cash flow, spending by category and the last 7 days
-- dark and light theme, 3D animations, works on phones
+- Savings goals with photos and "transfer to goal" (tracks money set aside; it does not change your balance)
+- Budgets and your own categories
+- Black and gold theme with 3D motion; bottom tabs on phones, sidebar on laptops
+
+## Upgrading an existing database
+
+Import `database/add_goals.sql` into your `finance_tracker` database (phpMyAdmin > Import).
+It only adds the goals table. **Do not** re-import `finance_tracker.sql`, which erases data.
 
 ## Run it locally
 

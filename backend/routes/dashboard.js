@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const auth = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const { getBudgets } = require('../services/budgets');
+const { totalsBetween, shiftMonths, fmt: ymd } = require('../services/totals');
 
 const router = express.Router();
 router.use(auth);
@@ -124,7 +125,20 @@ router.get(
         week.push(row);
       }
 
+      // 7) All-time balance and a fair comparison: the same days of last month
+      const thisStart = new Date(today.getFullYear(), today.getMonth(), 1);
+      const all = await totalsBetween(userId, '1000-01-01', '9999-12-31');
+      const untilLastMonth = await totalsBetween(userId, '1000-01-01', ymd(new Date(today.getFullYear(), today.getMonth(), 0)));
+      const current = await totalsBetween(userId, ymd(thisStart), ymd(today));
+      const previous = await totalsBetween(userId, ymd(shiftMonths(thisStart, -1)), ymd(shiftMonths(today, -1)));
+
       res.json({
+        overall: {
+          balance: all.balance,
+          last_month_balance: untilLastMonth.balance,
+          saved: current.balance,
+          saved_before: previous.balance,
+        },
         month,
         year,
         totals: { income, expense, balance: Math.round((income - expense) * 100) / 100 },

@@ -28,6 +28,82 @@ const PATHS = {
       <circle cx="16" cy="8" r="1.5" />
     </>
   ),
+  home: (
+    <>
+      <path d="M3 11l9-8 9 8" />
+      <path d="M5 10v10h5v-6h4v6h5V10" />
+    </>
+  ),
+  analytics: <path d="M5 20v-6M12 20V9M19 20V4" strokeWidth="3.2" />,
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1.4" />
+    </>
+  ),
+  minus: <path d="M5 12h14" />,
+  next: (
+    <>
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
+    </>
+  ),
+  food: (
+    <>
+      <path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3" />
+      <path d="M17 21V3c-3 2-4 6-3 10h3" />
+    </>
+  ),
+  cart: (
+    <>
+      <path d="M3 4h2l2.4 11h10.2L20 7H6" />
+      <circle cx="9" cy="19" r="1.4" />
+      <circle cx="17" cy="19" r="1.4" />
+    </>
+  ),
+  car: (
+    <>
+      <path d="M4 16v-4l2-5h12l2 5v4z" />
+      <path d="M4 12h16M7 16v3M17 16v3" />
+    </>
+  ),
+  heart: <path d="M12 20s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.6C20 15.400 12 20 12 20z" />,
+  receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />,
+  briefcase: (
+    <>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M9 7V4h6v3M3 13h18" />
+    </>
+  ),
+  crown: <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />,
+  coffee: (
+    <>
+      <path d="M5 10h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z" />
+      <path d="M17 11h1a3 3 0 0 1 0 6h-1M9 3v3M13 3v3" />
+    </>
+  ),
+  gift: <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S10 3 8 4s1 3 4 3zm0 0s2-4 4-3-1 3-4 3z" />,
+  bulb: <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.9c.6.5 1 1.200 1 2.1h5c0-.9.4-1.600 1-2.1A6 6 0 0 0 12 3z" />,
+  piggy: (
+    <>
+      <path d="M5 11c1-3 4-5 7.500-5 1.200 0 2.200.2 3.200.7L19 5v4l2 2v4h-3l-1.500 2v3h-3v-2h-3v2H8v-3c-2-1-3-3-3-6z" />
+      <path d="M5 12H3v-2M16 11h.01" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  eyeOff: <path d="M3 3l18 18M10 6c7-1 12 6 12 6s-1 2-3 3.500M6 7.500C3.500 9.200 2 12 2 12s3.500 6.500 10 6.500c1.500 0 2.800-.3 4-.9" />,
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="8" r="4" />
@@ -147,6 +223,14 @@ const PATHS = {
       <circle cx="12" cy="13" r="3.5" />
     </>
   ),
+  left: <path d="M15 5l-7 7 7 7" />,
+  right: <path d="M9 5l7 7-7 7" />,
+  alert: (
+    <>
+      <path d="M12 4l9 16H3z" />
+      <path d="M12 10v4M12 17h.01" />
+    </>
+  ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
   trendUp: (
@@ -170,7 +254,7 @@ export default function Icon({ name, className = '' }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.9"
+      strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

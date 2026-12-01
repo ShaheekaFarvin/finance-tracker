@@ -23,6 +23,8 @@ app.use('/api/categories', require('./routes/categories'));
 app.use('/api/transactions', require('./routes/transactions'));
 app.use('/api/budgets', require('./routes/budgets'));
 app.use('/api/dashboard', require('./routes/dashboard'));
+app.use('/api/goals', require('./routes/goals'));
+app.use('/api/analytics', require('./routes/analytics'));
 
 // Health check: tests the database connection
 app.get('/api/health', async (req, res) => {

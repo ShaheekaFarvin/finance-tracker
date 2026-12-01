@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TOAST_EVENT } from '../utils/toast';
+import Icon from './Icon';
 
-const ICONS = { success: '✓', warning: '!', error: '!', info: 'i' };
-const TITLES = { success: 'Done', warning: 'Heads up', error: 'Oops', info: 'Info' };
+const ICONS = { success: 'check', warning: 'alert', error: 'alert', info: 'bell' };
 const DURATION = 4000; // ms before a toast closes by itself
 
 export default function ToastContainer() {
@@ -33,15 +33,13 @@ export default function ToastContainer() {
           className={`toast toast-${t.type} ${t.leaving ? 'leaving' : ''}`}
           role="status"
         >
-          <span className="toast-icon">{ICONS[t.type]}</span>
-          <div className="toast-body">
-            <strong>{TITLES[t.type]}</strong>
-            <span>{t.message}</span>
-          </div>
-          <button className="toast-close" onClick={() => remove(t.id)} aria-label="Dismiss">
-            ×
+          <span className="toast-icon">
+            <Icon name={ICONS[t.type]} />
+          </span>
+          <span className="toast-text">{t.message}</span>
+          <button className="icon-btn" onClick={() => remove(t.id)} aria-label="Dismiss">
+            <Icon name="x" />
           </button>
-          <div className="toast-bar" style={{ animationDuration: `${DURATION}ms` }} />
         </div>
       ))}
     </div>

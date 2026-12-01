@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { getErrors } from '../api';
-import Logo from '../components/Logo';
 import AuthShell from '../components/AuthShell';
+import Errors from '../components/Errors';
+import PasswordInput from '../components/PasswordInput';
 
 export default function Register() {
   const { register } = useAuth();
@@ -38,22 +39,9 @@ export default function Register() {
   };
 
   return (
-    <AuthShell>
-      <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <div className="brand auth-brand">
-          <Logo size={60} />
-          <span>Finance Tracker</span>
-        </div>
-        <h1>Create your account</h1>
-        <p className="muted">Start tracking income, expenses and budgets.</p>
-
-        {errors.length > 0 && (
-          <div className="error-box">
-            {errors.map((e) => (
-              <div key={e}>{e}</div>
-            ))}
-          </div>
-        )}
+    <AuthShell title="Create your account" subtitle="Start tracking income, expenses and budgets.">
+      <form onSubmit={handleSubmit} noValidate>
+        <Errors list={errors} />
 
         <label className="field">
           <span>Full name</span>
@@ -81,8 +69,7 @@ export default function Register() {
 
         <label className="field">
           <span>Password</span>
-          <input
-            type="password"
+          <PasswordInput
             name="password"
             value={form.password}
             onChange={handleChange}
@@ -93,8 +80,7 @@ export default function Register() {
 
         <label className="field">
           <span>Confirm password</span>
-          <input
-            type="password"
+          <PasswordInput
             name="confirm"
             value={form.confirm}
             onChange={handleChange}
@@ -103,8 +89,8 @@ export default function Register() {
           />
         </label>
 
-        <button className="btn" disabled={loading}>
-          {loading ? 'Creating account...' : 'Sign up'}
+        <button className="btn btn-block" disabled={loading}>
+          {loading ? 'Creating account...' : 'Create account'}
         </button>
 
         <p className="switch">

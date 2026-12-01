@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { getErrors } from '../api';
-import Logo from '../components/Logo';
 import AuthShell from '../components/AuthShell';
+import Errors from '../components/Errors';
+import PasswordInput from '../components/PasswordInput';
 
 export default function Login() {
   const { login } = useAuth();
@@ -36,22 +37,9 @@ export default function Login() {
   };
 
   return (
-    <AuthShell>
-      <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <div className="brand auth-brand">
-          <Logo size={60} />
-          <span>Finance Tracker</span>
-        </div>
-        <h1>Welcome back</h1>
-        <p className="muted">Log in to manage your money.</p>
-
-        {errors.length > 0 && (
-          <div className="error-box">
-            {errors.map((e) => (
-              <div key={e}>{e}</div>
-            ))}
-          </div>
-        )}
+    <AuthShell title="Welcome back" subtitle="Log in to see your money.">
+      <form onSubmit={handleSubmit} noValidate>
+        <Errors list={errors} />
 
         <label className="field">
           <span>Email</span>
@@ -67,8 +55,7 @@ export default function Login() {
 
         <label className="field">
           <span>Password</span>
-          <input
-            type="password"
+          <PasswordInput
             name="password"
             value={form.password}
             onChange={handleChange}
@@ -77,7 +64,7 @@ export default function Login() {
           />
         </label>
 
-        <button className="btn" disabled={loading}>
+        <button className="btn btn-block" disabled={loading}>
           {loading ? 'Logging in...' : 'Log in'}
         </button>
 
