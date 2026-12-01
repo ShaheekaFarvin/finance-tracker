@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { notify } from '../utils/toast';
 import { getTheme, applyTheme } from '../utils/theme';
 import Logo from './Logo';
+import Scene3D from './Scene3D';
 import Avatar from './Avatar';
 import Icon from './Icon';
 
@@ -47,6 +48,7 @@ export default function Layout() {
 
   return (
     <div className="app-shell">
+      <Scene3D />
       {/* Phone top bar (hidden on desktop) */}
       <div className="mobile-bar">
         <div className="mobile-pill">

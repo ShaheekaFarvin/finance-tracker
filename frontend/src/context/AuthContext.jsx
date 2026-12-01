@@ -1,17 +1,18 @@
-import { createContext, useContext, useState } from 'react';
+import { useCallback, useState } from 'react';
 import api from '../api';
+import { AuthContext } from './useAuth';
 
-const AuthContext = createContext(null);
+const readUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem('user'));
+  } catch {
+    return null;
+  }
+};
 
 export function AuthProvider({ children }) {
   // Restore the logged-in user after a page refresh
-  const [user, setUser] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('user'));
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(readUser);
 
   const saveSession = (data) => {
     localStorage.setItem('token', data.token);
@@ -36,11 +37,13 @@ export function AuthProvider({ children }) {
   };
 
   // Keep the stored user in sync after the profile is edited
-  const updateUser = (changes) => {
-    const next = { ...user, ...changes };
-    localStorage.setItem('user', JSON.stringify(next));
-    setUser(next);
-  };
+  const updateUser = useCallback((changes) => {
+    setUser((current) => {
+      const next = { ...current, ...changes };
+      localStorage.setItem('user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
@@ -48,5 +51,3 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   );
 }
-
-export const useAuth = () => useContext(AuthContext);

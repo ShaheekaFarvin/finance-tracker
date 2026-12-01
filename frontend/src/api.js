@@ -61,6 +61,6 @@ api.interceptors.response.use(
 
 // Turn any error into a list of messages to show the user
 export const getErrors = (err) =>
-  err.response?.data?.errors || ['Cannot reach the server. Is the backend running?'];
+  err.response?.data?.errors || ['Cannot reach the server. Check your connection and try again.'];
 
 export default api;

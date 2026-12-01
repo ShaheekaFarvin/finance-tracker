@@ -49,7 +49,6 @@ export function Donut({ segments, size = 150, stroke = 16, children }) {
   const c = 2 * Math.PI * r;
   const mid = size / 2;
   const total = segments.reduce((sum, s) => sum + s.value, 0) || 1;
-  let used = 0;
 
   return (
     <div className="ring" style={{ '--size': `${size}px` }}>
@@ -57,6 +56,7 @@ export function Donut({ segments, size = 150, stroke = 16, children }) {
         <circle className="ring-bg" cx={mid} cy={mid} r={r} strokeWidth={stroke} fill="none" />
         {segments.map((s, i) => {
           const len = (s.value / total) * c;
+          const used = (segments.slice(0, i).reduce((sum, x) => sum + x.value, 0) / total) * c;
           const gap = segments.length > 1 ? 4 : 0;
           const dash = Math.max(len - gap, 0.5);
           const circle = (
@@ -79,7 +79,6 @@ export function Donut({ segments, size = 150, stroke = 16, children }) {
               }}
             />
           );
-          used += len;
           return circle;
         })}
       </svg>

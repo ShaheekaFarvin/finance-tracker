@@ -4,11 +4,13 @@ const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const pool = require('../config/db');
 const auth = require('../middleware/auth');
+const passwordStamp = require('../services/passwordStamp');
+const { passwordLimit, registerLimit } = require('../middleware/rateLimit');
 
 const router = express.Router();
 
-const signToken = (userId) =>
-  jwt.sign({ user_id: userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
+const signToken = (userId, passwordHash) =>
+  jwt.sign({ user_id: userId, stamp: passwordStamp(passwordHash) }, process.env.JWT_SECRET, { expiresIn: '7d' });
 
 // Every new user gets these starter categories
 const DEFAULT_CATEGORIES = [
@@ -55,13 +57,14 @@ const sendValidationErrors = (req, res) => {
 };
 
 // POST /api/auth/register
-router.post('/register', registerRules, async (req, res) => {
+router.post('/register', registerLimit, registerRules, async (req, res) => {
   if (sendValidationErrors(req, res)) return;
 
   const { name, email, password } = req.body;
-  const conn = await pool.getConnection();
+  let conn;
 
   try {
+    conn = await pool.getConnection();
     // Parameterized query (?) -> prevents SQL injection
     const [existing] = await conn.execute(
       'SELECT user_id FROM users WHERE email = ?',
@@ -91,20 +94,24 @@ router.post('/register', registerRules, async (req, res) => {
     await conn.commit();
 
     res.status(201).json({
-      token: signToken(userId),
+      token: signToken(userId, passwordHash),
       user: { user_id: userId, name, email },
     });
   } catch (err) {
-    await conn.rollback();
+    if (conn) await conn.rollback();
+    // two sign-ups with the same email at the same moment
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ errors: ['Email already registered'] });
+    }
     console.error(err);
     res.status(500).json({ errors: ['Server error'] });
   } finally {
-    conn.release();
+    if (conn) conn.release();
   }
 });
 
 // POST /api/auth/login
-router.post('/login', loginRules, async (req, res) => {
+router.post('/login', passwordLimit, loginRules, async (req, res) => {
   if (sendValidationErrors(req, res)) return;
 
   const { email, password } = req.body;
@@ -123,7 +130,7 @@ router.post('/login', loginRules, async (req, res) => {
     }
 
     res.json({
-      token: signToken(user.user_id),
+      token: signToken(user.user_id, user.password_hash),
       user: { user_id: user.user_id, name: user.name, email: user.email, avatar: user.avatar },
     });
   } catch (err) {
@@ -204,6 +211,7 @@ router.put(
 router.put(
   '/password',
   auth,
+  passwordLimit,
   [
     body('currentPassword').notEmpty().withMessage('Current password is required'),
     body('newPassword')
@@ -232,7 +240,8 @@ router.put(
         hash,
         req.user.user_id,
       ]);
-      res.json({ message: 'Password updated' });
+      // a fresh token keeps this device logged in; all older tokens stop working
+      res.json({ message: 'Password updated', token: signToken(req.user.user_id, hash) });
     } catch (err) {
       console.error(err);
       res.status(500).json({ errors: ['Server error'] });
@@ -245,6 +254,7 @@ router.put(
 router.delete(
   '/me',
   auth,
+  passwordLimit,
   [body('password').notEmpty().withMessage('Password is required')],
   async (req, res) => {
     if (sendValidationErrors(req, res)) return;
@@ -260,7 +270,19 @@ router.delete(
       if (!ok) {
         return res.status(400).json({ errors: ['Password is incorrect'] });
       }
-      await pool.execute('DELETE FROM users WHERE user_id = ?', [req.user.user_id]);
+      // Transactions go first: they block the deletion of their categories (ON DELETE RESTRICT)
+      const conn = await pool.getConnection();
+      try {
+        await conn.beginTransaction();
+        await conn.execute('DELETE FROM transactions WHERE user_id = ?', [req.user.user_id]);
+        await conn.execute('DELETE FROM users WHERE user_id = ?', [req.user.user_id]);
+        await conn.commit();
+      } catch (err) {
+        await conn.rollback();
+        throw err;
+      } finally {
+        conn.release();
+      }
       res.json({ message: 'Account deleted' });
     } catch (err) {
       console.error(err);

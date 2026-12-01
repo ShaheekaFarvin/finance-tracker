@@ -1,4 +1,6 @@
 import Logo from './Logo';
+import Coin3D from './Coin3D';
+import Scene3D from './Scene3D';
 import Icon from './Icon';
 import { GlowLine } from './charts';
 
@@ -12,6 +14,7 @@ const FEATURES = [
 export default function AuthShell({ children }) {
   return (
     <div className="auth-page">
+      <Scene3D />
       <div className="auth-shell">
         <aside className="auth-hero">
           <div className="brand">
@@ -39,6 +42,12 @@ export default function AuthShell({ children }) {
               </li>
             ))}
           </ul>
+
+          <div className="auth-stage" aria-hidden="true">
+            <span className="orbit" />
+            <span className="orbit two" />
+            <Coin3D size={118} />
+          </div>
 
           <div className="auth-chart">
             <GlowLine values={[3, 5, 4, 7, 6, 9]} />

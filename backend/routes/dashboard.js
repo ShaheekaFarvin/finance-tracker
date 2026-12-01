@@ -17,12 +17,14 @@ router.get(
   [
     query('month').optional({ checkFalsy: true }).isInt({ min: 1, max: 12 }).withMessage('Month must be 1-12'),
     query('year').optional({ checkFalsy: true }).isInt({ min: 2000, max: 2100 }).withMessage('Invalid year'),
+    query('today').optional({ checkFalsy: true }).isDate({ format: 'YYYY-MM-DD', strictMode: true }).withMessage('Invalid date'),
   ],
   validate,
   async (req, res) => {
     try {
       const userId = req.user.user_id;
-      const now = new Date();
+      // "today" comes from the browser, so it follows the user's time zone, not the server's
+      const now = req.query.today ? new Date(`${req.query.today}T00:00:00`) : new Date();
       const month = Number(req.query.month) || now.getMonth() + 1;
       const year = Number(req.query.year) || now.getFullYear();
 
@@ -99,7 +101,7 @@ router.get(
       );
 
       // 6) Last 7 days (today included) -> "This week" bars
-      const today = new Date();
+      const today = now;
       const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
       const dayOffset = (n) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - n);
 

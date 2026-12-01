@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api, { getErrors } from '../api';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { MONTHS } from '../utils/format';
 import { compressImage } from '../utils/image';
 import Avatar from '../components/Avatar';
@@ -53,7 +53,7 @@ export default function Profile() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [updateUser]);
 
   const shown = profile || user;
 
@@ -121,7 +121,8 @@ export default function Profile() {
 
     setPwErrors([]);
     try {
-      await api.put('/auth/password', { currentPassword: pw.current, newPassword: pw.next });
+      const res = await api.put('/auth/password', { currentPassword: pw.current, newPassword: pw.next });
+      localStorage.setItem('token', res.data.token); // other devices are signed out, this one stays
       setPw({ current: '', next: '', confirm: '' });
     } catch (err) {
       setPwErrors(getErrors(err));

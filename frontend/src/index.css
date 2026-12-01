@@ -2699,3 +2699,9 @@ select optgroup {
     scroll-behavior: auto !important;
   }
 }
+/* phones: keep the weekly bars inside their card */
+.bento > .card, .pill-col { min-width: 0; }
+@media (max-width: 520px) {
+  .pillbars { gap: 2px; }
+  .pill-tip { padding: 2px 3px; font-size: 0.6rem; white-space: nowrap; }
+}

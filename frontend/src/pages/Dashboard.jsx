@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { getErrors } from '../api';
+import Coin3D from '../components/Coin3D';
 import MonthNav from '../components/MonthNav';
 import Icon from '../components/Icon';
 import { Ring, Donut, GlowLine, GlowWave, PillBars } from '../components/charts';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { notify } from '../utils/toast';
-import { money, MONTHS } from '../utils/format';
+import { MONTHS } from '../utils/format';
 
 const now = new Date();
 
@@ -85,6 +86,7 @@ function GreetingCard({ name, trend }) {
     <div className="card span-8 dash-greeting">
       <div className="greet-left">
         <span className="time-pill">{time}</span>
+        <Coin3D size={58} className="greet-coin" />
         <p className="greet-hello">{greeting(clock.getHours())},</p>
         <h2 className="greet-name">{name}</h2>
         <p className="muted greet-sub">Stay on track and make every rupee count.</p>
@@ -402,7 +404,10 @@ export default function Dashboard() {
   useEffect(() => {
     let cancelled = false;
     api
-      .get('/dashboard/summary', { params: period })
+      .get('/dashboard/summary', {
+        // "today" in the user's own time zone, not the server's
+        params: { ...period, today: new Date().toLocaleDateString('en-CA') },
+      })
       .then((res) => {
         if (!cancelled) {
           setData(res.data);

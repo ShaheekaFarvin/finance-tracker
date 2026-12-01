@@ -33,6 +33,10 @@ const filterRules = [
   query('to').optional({ checkFalsy: true }).isDate(dateOpts).withMessage('Invalid to date'),
   query('category_id').optional({ checkFalsy: true }).isInt({ min: 1 }).withMessage('Invalid category'),
   query('type').optional({ checkFalsy: true }).isIn(['income', 'expense']).withMessage('Invalid type'),
+  query('search')
+    .optional({ checkFalsy: true })
+    .custom((v) => typeof v === 'string' && v.length <= 255)
+    .withMessage('Invalid search'),
 ];
 
 // A user may only use their OWN categories
@@ -60,7 +64,7 @@ router.get('/', filterRules, validate, async (req, res) => {
     if (to) { sql += ' AND t.transaction_date <= ?'; params.push(to); }
     if (type) { sql += ' AND c.type = ?'; params.push(type); }
     if (category_id) { sql += ' AND t.category_id = ?'; params.push(category_id); }
-    if (search) { sql += ' AND t.description LIKE ?'; params.push(`%${search}%`); }
+    if (search) { sql += ' AND t.description LIKE ?'; params.push(`%${search.replace(/[\\%_]/g, '\\$&')}%`); } // % and _ are searched literally
 
     sql += ' ORDER BY t.transaction_date DESC, t.transaction_id DESC LIMIT 500';
 

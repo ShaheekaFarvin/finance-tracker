@@ -22,7 +22,11 @@ export default function Categories() {
   };
 
   useEffect(() => {
-    load();
+    api
+      .get('/categories')
+      .then((res) => setCategories(res.data))
+      .catch((err) => setErrors(getErrors(err)))
+      .finally(() => setLoading(false));
   }, []);
 
   // CREATE
