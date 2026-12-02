@@ -14,7 +14,9 @@ const app = express();
 app.set('trust proxy', 1);                           // real client IP behind Vercel / a proxy
 
 app.use(helmet());                                   // security headers
-app.use(cors({ origin: process.env.CLIENT_URL }));   // allow only our React app
+// CLIENT_URL may hold several comma-separated origins (e.g. Vercel + localhost)
+const allowedOrigins = (process.env.CLIENT_URL || '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
+app.use(cors({ origin: allowedOrigins }));           // allow only our React app
 app.use(express.json());                             // read JSON request bodies
 
 // Routes
@@ -48,4 +50,7 @@ app.use((err, req, res, _next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on port ${PORT}`);
+  pool.checkConnection();
+});
