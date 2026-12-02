@@ -19,7 +19,7 @@ const toastForSuccess = (res) => {
   const method = res.config.method;
   const url = res.config.url || '';
 
-  if (method === 'post' && url === '/auth/login') {
+  if (method === 'post' && (url === '/auth/login' || url === '/auth/login/verify-otp')) {
     notify('success', `Welcome back, ${firstName(res.data.user)}`);
   } else if (method === 'post' && url === '/auth/register') {
     notify('success', `Account created. Welcome, ${firstName(res.data.user)}!`);

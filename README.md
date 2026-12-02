@@ -19,6 +19,15 @@ Track. Plan. Grow. A personal finance app in Sri Lankan rupees.
 Import `database/add_goals.sql` into your `finance_tracker` database (phpMyAdmin > Import).
 It only adds the goals table. **Do not** re-import `finance_tracker.sql`, which erases data.
 
+## Email OTP login setup
+
+Login now verifies the email and password first, emails a 6-digit OTP, and only creates a login session after the OTP is verified. The OTP expires after 10 minutes and is limited to 5 attempts.
+
+1. Run `database/add_login_otp.sql` once on the existing `finance_tracker` database (do not re-import the main SQL file because it drops existing tables).
+2. Install backend dependencies again with `npm install` so Nodemailer is installed.
+3. Set the SMTP variables in `backend/.env` locally or in your hosting provider: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`. For Gmail, enable 2-Step Verification and create a Google App Password; use that app password as `SMTP_PASS`, not your normal Gmail password.
+4. Keep SMTP credentials only in backend environment variables. Never add them to frontend code or commit `.env`.
+
 ## Run it locally
 
 You need Node.js 22 or newer and MySQL or MariaDB (WAMP works).
