@@ -1,7 +1,10 @@
 import axios from 'axios';
 import { notify } from './utils/toast';
 
-const api = axios.create({ baseURL: '/api' });
+// In production set VITE_API_URL to the Render backend, e.g. https://finora-api.onrender.com
+// (without /api). Locally it is empty, so the Vite proxy handles /api.
+const API_ROOT = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const api = axios.create({ baseURL: `${API_ROOT}/api` });
 
 // Attach the JWT token to every request automatically
 api.interceptors.request.use((config) => {
