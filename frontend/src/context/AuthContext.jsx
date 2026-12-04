@@ -20,13 +20,8 @@ export function AuthProvider({ children }) {
     setUser(data.user);
   };
 
-  const requestLoginOtp = async (email, password) => {
-    const res = await api.post('/auth/login/send-otp', { email, password });
-    return res.data;
-  };
-
-  const verifyLoginOtp = async (email, password, otp) => {
-    const res = await api.post('/auth/login/verify-otp', { email, password, otp });
+  const login = async (email, password) => {
+    const res = await api.post('/auth/login', { email, password });
     saveSession(res.data);
   };
 
@@ -51,7 +46,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, requestLoginOtp, verifyLoginOtp, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

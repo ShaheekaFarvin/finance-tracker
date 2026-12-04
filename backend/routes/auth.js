@@ -6,8 +6,6 @@ const pool = require('../config/db');
 const auth = require('../middleware/auth');
 const passwordStamp = require('../services/passwordStamp');
 const { passwordLimit, registerLimit } = require('../middleware/rateLimit');
-const crypto = require('crypto');
-const nodemailer = require('nodemailer');
 
 const router = express.Router();
 
@@ -112,94 +110,25 @@ router.post('/register', registerLimit, registerRules, async (req, res) => {
   }
 });
 
-// Email OTP login. The password is checked before an OTP is sent.
-const createMailer = () => {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS || !process.env.SMTP_FROM) {
-    throw new Error('Email service is not configured');
-  }
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: String(process.env.SMTP_SECURE).toLowerCase() === 'true',
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-  });
-};
-
-// POST /api/auth/login/send-otp
-router.post('/login/send-otp', passwordLimit, loginRules, async (req, res) => {
+// POST /api/auth/login
+router.post('/login', passwordLimit, loginRules, async (req, res) => {
   if (sendValidationErrors(req, res)) return;
-  const email = req.body.email.trim().toLowerCase();
+
+  const { email, password } = req.body;
+
   try {
     const [rows] = await pool.execute(
-      'SELECT user_id, name, email, password_hash FROM users WHERE email = ?', [email]
+      'SELECT user_id, name, email, password_hash, avatar FROM users WHERE email = ?',
+      [email]
     );
     const user = rows[0];
-    const ok = user && (await bcrypt.compare(req.body.password, user.password_hash));
-    if (!ok) return res.status(401).json({ errors: ['Invalid email or password'] });
 
-    const otp = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-    const otpHash = await bcrypt.hash(otp, 8);
-    await pool.execute(
-      `INSERT INTO login_otps (user_id, otp_hash, expires_at, attempts)
-       VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE), 0)
-       ON DUPLICATE KEY UPDATE otp_hash = VALUES(otp_hash),
-         expires_at = VALUES(expires_at), attempts = 0`,
-      [user.user_id, otpHash]
-    );
+    // Same message for wrong email or wrong password (don't reveal which)
+    const ok = user && (await bcrypt.compare(password, user.password_hash));
+    if (!ok) {
+      return res.status(401).json({ errors: ['Invalid email or password'] });
+    }
 
-    try {
-      const transporter = createMailer();
-      await transporter.sendMail({
-        from: process.env.SMTP_FROM,
-        to: user.email,
-        subject: 'Your Finora login verification code',
-        text: `Your Finora verification code is ${otp}. It expires in 10 minutes. If you did not request this code, you can ignore this email.`,
-        html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#222"><h2>Finora login verification</h2><p>Use this code to complete your login:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:16px 0">${otp}</div><p>This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>`,
-      });
-    } catch (mailErr) {
-      await pool.execute('DELETE FROM login_otps WHERE user_id = ?', [user.user_id]);
-      console.error('OTP email could not be sent:', mailErr.message);
-      return res.status(503).json({ errors: ['Could not send verification email. Check the email settings and try again.'] });
-    }
-    res.json({ message: 'OTP sent to your email', email: user.email });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ errors: ['Server error'] });
-  }
-});
-
-// POST /api/auth/login/verify-otp
-router.post('/login/verify-otp', passwordLimit, [
-  body('email').trim().toLowerCase().isEmail().withMessage('Enter a valid email'),
-  body('password').notEmpty().withMessage('Password is required'),
-  body('otp').matches(/^\d{6}$/).withMessage('Enter the 6-digit OTP'),
-], async (req, res) => {
-  if (sendValidationErrors(req, res)) return;
-  const email = req.body.email.trim().toLowerCase();
-  try {
-    const [rows] = await pool.execute(
-      `SELECT u.user_id, u.name, u.email, u.password_hash, u.avatar,
-              o.otp_hash, o.expires_at, o.attempts
-       FROM users u JOIN login_otps o ON o.user_id = u.user_id
-       WHERE u.email = ?`, [email]
-    );
-    const user = rows[0];
-    if (!user || new Date(`${user.expires_at}Z`).getTime() <= Date.now()) {
-      if (user) await pool.execute('DELETE FROM login_otps WHERE user_id = ?', [user.user_id]);
-      return res.status(400).json({ errors: ['OTP expired or not found. Please request a new code.'] });
-    }
-    if (user.attempts >= 5) {
-      await pool.execute('DELETE FROM login_otps WHERE user_id = ?', [user.user_id]);
-      return res.status(429).json({ errors: ['Too many incorrect OTP attempts. Request a new code.'] });
-    }
-    const passwordOk = await bcrypt.compare(req.body.password, user.password_hash);
-    if (!passwordOk) return res.status(401).json({ errors: ['Invalid email or password'] });
-    const otpOk = await bcrypt.compare(req.body.otp, user.otp_hash);
-    if (!otpOk) {
-      await pool.execute('UPDATE login_otps SET attempts = attempts + 1 WHERE user_id = ?', [user.user_id]);
-      return res.status(400).json({ errors: ['Incorrect OTP. Please try again.'] });
-    }
-    await pool.execute('DELETE FROM login_otps WHERE user_id = ?', [user.user_id]);
     res.json({
       token: signToken(user.user_id, user.password_hash),
       user: { user_id: user.user_id, name: user.name, email: user.email, avatar: user.avatar },
