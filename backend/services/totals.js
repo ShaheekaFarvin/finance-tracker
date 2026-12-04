@@ -14,7 +14,7 @@ async function totalsBetween(userId, from, to) {
     `SELECT c.type, SUM(t.amount) AS total
      FROM transactions t
      JOIN categories c ON c.category_id = t.category_id
-     WHERE t.user_id = ? AND t.transaction_date >= ? AND t.transaction_date <= ?
+     WHERE c.user_id = ? AND t.transaction_date >= ? AND t.transaction_date <= ?
      GROUP BY c.type`,
     [userId, from, to]
   );

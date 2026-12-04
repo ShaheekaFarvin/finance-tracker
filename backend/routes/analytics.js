@@ -57,7 +57,7 @@ router.get(
         `SELECT t.transaction_date AS d, SUM(t.amount) AS total
          FROM transactions t
          JOIN categories c ON c.category_id = t.category_id
-         WHERE t.user_id = ? AND c.type = 'expense' AND t.transaction_date >= ? AND t.transaction_date <= ?
+         WHERE c.user_id = ? AND c.type = 'expense' AND t.transaction_date >= ? AND t.transaction_date <= ?
          GROUP BY t.transaction_date`,
         [userId, fmt(start), fmt(today)]
       );
@@ -71,7 +71,7 @@ router.get(
         `SELECT c.name AS category, SUM(t.amount) AS total
          FROM transactions t
          JOIN categories c ON c.category_id = t.category_id
-         WHERE t.user_id = ? AND c.type = 'expense' AND t.transaction_date >= ? AND t.transaction_date <= ?
+         WHERE c.user_id = ? AND c.type = 'expense' AND t.transaction_date >= ? AND t.transaction_date <= ?
          GROUP BY c.category_id, c.name
          ORDER BY total DESC`,
         [userId, fmt(start), fmt(today)]

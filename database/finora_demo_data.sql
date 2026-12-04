@@ -17,7 +17,8 @@ START TRANSACTION;
 DROP TEMPORARY TABLE IF EXISTS seed_users;
 CREATE TEMPORARY TABLE seed_users AS
   SELECT u.user_id FROM users u
-  WHERE NOT EXISTS (SELECT 1 FROM transactions t WHERE t.user_id = u.user_id);
+  WHERE NOT EXISTS (SELECT 1 FROM transactions t JOIN categories c ON c.category_id = t.category_id
+                    WHERE c.user_id = u.user_id);
 
 -- 1) Categories
 INSERT IGNORE INTO categories (user_id, name, type)
@@ -34,8 +35,8 @@ SELECT s.user_id, x.n, x.ty FROM seed_users s CROSS JOIN (
 ) x;
 
 -- 2) Transactions (6 months, dates relative to today)
-INSERT INTO transactions (user_id, category_id, amount, description, transaction_date)
-SELECT s.user_id, k.category_id, x.a, x.t, x.d FROM seed_users s CROSS JOIN (
+INSERT INTO transactions (category_id, amount, description, transaction_date)
+SELECT k.category_id, x.a, x.t, x.d FROM seed_users s CROSS JOIN (
   SELECT DATE_ADD(DATE_SUB(DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE())-1 DAY), INTERVAL 5 MONTH), INTERVAL 0 DAY) AS d, 'Salary' AS c, 85000 AS a, 'Monthly salary' AS t
   UNION ALL SELECT DATE_ADD(DATE_SUB(DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE())-1 DAY), INTERVAL 5 MONTH), INTERVAL 2 DAY) AS d, 'Bills' AS c, 6500 AS a, 'Electricity bill' AS t
   UNION ALL SELECT DATE_ADD(DATE_SUB(DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE())-1 DAY), INTERVAL 5 MONTH), INTERVAL 3 DAY) AS d, 'Bills' AS c, 3800 AS a, 'Internet' AS t
@@ -137,39 +138,39 @@ SELECT s.user_id, k.category_id, x.a, x.t, x.d FROM seed_users s CROSS JOIN (
      AND k.type = IF(x.c IN ('Salary','Freelance','Other Income'), 'income', 'expense');
 
 -- 3) Budgets for this month
-INSERT IGNORE INTO budgets (user_id, category_id, monthly_limit, month, year)
-SELECT s.user_id, k.category_id, GREATEST(CEILING(SUM(t.amount) / 0.88 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
+INSERT IGNORE INTO budgets (category_id, monthly_limit, month, year)
+SELECT k.category_id, GREATEST(CEILING(SUM(t.amount) / 0.88 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
 FROM seed_users s
 JOIN categories k ON k.user_id = s.user_id AND k.name = 'Food' AND k.type = 'expense'
-JOIN transactions t ON t.category_id = k.category_id AND t.user_id = s.user_id
+JOIN transactions t ON t.category_id = k.category_id
   AND t.transaction_date BETWEEN DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE())-1 DAY) AND CURDATE()
 GROUP BY s.user_id, k.category_id;
-INSERT IGNORE INTO budgets (user_id, category_id, monthly_limit, month, year)
-SELECT s.user_id, k.category_id, GREATEST(FLOOR(SUM(t.amount) / 1.19 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
+INSERT IGNORE INTO budgets (category_id, monthly_limit, month, year)
+SELECT k.category_id, GREATEST(FLOOR(SUM(t.amount) / 1.19 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
 FROM seed_users s
 JOIN categories k ON k.user_id = s.user_id AND k.name = 'Transport' AND k.type = 'expense'
-JOIN transactions t ON t.category_id = k.category_id AND t.user_id = s.user_id
+JOIN transactions t ON t.category_id = k.category_id
   AND t.transaction_date BETWEEN DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE())-1 DAY) AND CURDATE()
 GROUP BY s.user_id, k.category_id;
-INSERT IGNORE INTO budgets (user_id, category_id, monthly_limit, month, year)
-SELECT s.user_id, k.category_id, GREATEST(CEILING(SUM(t.amount) / 0.78 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
+INSERT IGNORE INTO budgets (category_id, monthly_limit, month, year)
+SELECT k.category_id, GREATEST(CEILING(SUM(t.amount) / 0.78 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
 FROM seed_users s
 JOIN categories k ON k.user_id = s.user_id AND k.name = 'Bills' AND k.type = 'expense'
-JOIN transactions t ON t.category_id = k.category_id AND t.user_id = s.user_id
+JOIN transactions t ON t.category_id = k.category_id
   AND t.transaction_date BETWEEN DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE())-1 DAY) AND CURDATE()
 GROUP BY s.user_id, k.category_id;
-INSERT IGNORE INTO budgets (user_id, category_id, monthly_limit, month, year)
-SELECT s.user_id, k.category_id, GREATEST(CEILING(SUM(t.amount) / 0.6 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
+INSERT IGNORE INTO budgets (category_id, monthly_limit, month, year)
+SELECT k.category_id, GREATEST(CEILING(SUM(t.amount) / 0.6 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
 FROM seed_users s
 JOIN categories k ON k.user_id = s.user_id AND k.name = 'Shopping' AND k.type = 'expense'
-JOIN transactions t ON t.category_id = k.category_id AND t.user_id = s.user_id
+JOIN transactions t ON t.category_id = k.category_id
   AND t.transaction_date BETWEEN DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE())-1 DAY) AND CURDATE()
 GROUP BY s.user_id, k.category_id;
-INSERT IGNORE INTO budgets (user_id, category_id, monthly_limit, month, year)
-SELECT s.user_id, k.category_id, GREATEST(CEILING(SUM(t.amount) / 0.95 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
+INSERT IGNORE INTO budgets (category_id, monthly_limit, month, year)
+SELECT k.category_id, GREATEST(CEILING(SUM(t.amount) / 0.95 / 500) * 500, 500), MONTH(CURDATE()), YEAR(CURDATE())
 FROM seed_users s
 JOIN categories k ON k.user_id = s.user_id AND k.name = 'Entertainment' AND k.type = 'expense'
-JOIN transactions t ON t.category_id = k.category_id AND t.user_id = s.user_id
+JOIN transactions t ON t.category_id = k.category_id
   AND t.transaction_date BETWEEN DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE())-1 DAY) AND CURDATE()
 GROUP BY s.user_id, k.category_id;
 
@@ -189,7 +190,7 @@ SELECT s.user_id, x.n, x.tg, x.sv FROM seed_goal_users s CROSS JOIN (
 COMMIT;
 
 SELECT u.email,
-  (SELECT COUNT(*) FROM transactions t WHERE t.user_id = u.user_id) AS transactions,
-  (SELECT COUNT(*) FROM budgets b WHERE b.user_id = u.user_id) AS budgets,
+  (SELECT COUNT(*) FROM transactions t JOIN categories c ON c.category_id = t.category_id WHERE c.user_id = u.user_id) AS transactions,
+  (SELECT COUNT(*) FROM budgets b JOIN categories c ON c.category_id = b.category_id WHERE c.user_id = u.user_id) AS budgets,
   (SELECT COUNT(*) FROM goals g WHERE g.user_id = u.user_id) AS goals
 FROM users u;

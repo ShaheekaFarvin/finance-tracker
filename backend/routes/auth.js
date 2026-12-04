@@ -163,9 +163,9 @@ router.get('/stats', auth, async (req, res) => {
     const id = req.user.user_id;
     const [rows] = await pool.execute(
       `SELECT
-         (SELECT COUNT(*) FROM transactions WHERE user_id = ?) AS transactions,
+         (SELECT COUNT(*) FROM transactions t JOIN categories c ON c.category_id = t.category_id WHERE c.user_id = ?) AS transactions,
          (SELECT COUNT(*) FROM categories   WHERE user_id = ?) AS categories,
-         (SELECT COUNT(*) FROM budgets      WHERE user_id = ?) AS budgets`,
+         (SELECT COUNT(*) FROM budgets b JOIN categories c ON c.category_id = b.category_id WHERE c.user_id = ?) AS budgets`,
       [id, id, id]
     );
     res.json(rows[0]);
@@ -274,7 +274,7 @@ router.delete(
       const conn = await pool.getConnection();
       try {
         await conn.beginTransaction();
-        await conn.execute('DELETE FROM transactions WHERE user_id = ?', [req.user.user_id]);
+        await conn.execute('DELETE t FROM transactions t JOIN categories c ON c.category_id = t.category_id WHERE c.user_id = ?', [req.user.user_id]);
         await conn.execute('DELETE FROM users WHERE user_id = ?', [req.user.user_id]);
         await conn.commit();
       } catch (err) {

@@ -37,36 +37,28 @@ CREATE TABLE categories (
 -- 3) TRANSACTIONS
 CREATE TABLE transactions (
   transaction_id   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id          INT UNSIGNED  NOT NULL,
   category_id      INT UNSIGNED  NOT NULL,
   amount           DECIMAL(10,2) NOT NULL CHECK (amount > 0),
   description      VARCHAR(255)  NULL,
   transaction_date DATE          NOT NULL,
   created_at       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_transactions_user
-    FOREIGN KEY (user_id) REFERENCES users(user_id)
-    ON DELETE CASCADE,
   CONSTRAINT fk_transactions_category
     FOREIGN KEY (category_id) REFERENCES categories(category_id)
     ON DELETE RESTRICT,
-  INDEX idx_transactions_user_date (user_id, transaction_date)
+  INDEX idx_transactions_category_date (category_id, transaction_date)
 ) ENGINE=InnoDB;
 
 -- 4) BUDGETS (monthly limit per expense category)
 CREATE TABLE budgets (
   budget_id     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id       INT UNSIGNED  NOT NULL,
   category_id   INT UNSIGNED  NOT NULL,
   monthly_limit DECIMAL(10,2) NOT NULL CHECK (monthly_limit > 0),
   month         TINYINT UNSIGNED  NOT NULL CHECK (month BETWEEN 1 AND 12),
   year          SMALLINT UNSIGNED NOT NULL,
-  CONSTRAINT fk_budgets_user
-    FOREIGN KEY (user_id) REFERENCES users(user_id)
-    ON DELETE CASCADE,
   CONSTRAINT fk_budgets_category
     FOREIGN KEY (category_id) REFERENCES categories(category_id)
     ON DELETE CASCADE,
-  CONSTRAINT uq_budget UNIQUE (user_id, category_id, month, year)
+  CONSTRAINT uq_budget UNIQUE (category_id, month, year)
 ) ENGINE=InnoDB;
 
 -- 5) GOALS (savings targets)

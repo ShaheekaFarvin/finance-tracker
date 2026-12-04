@@ -29,7 +29,7 @@ router.get('/', async (req, res) => {
              COALESCE(SUM(t.amount), 0) AS total
       FROM categories c
       LEFT JOIN transactions t
-             ON t.category_id = c.category_id AND t.user_id = c.user_id
+             ON t.category_id = c.category_id
       WHERE c.user_id = ?`;
     const params = [req.user.user_id];
 

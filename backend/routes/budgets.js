@@ -57,9 +57,9 @@ router.post('/', createRules, validate, async (req, res) => {
     }
 
     const [result] = await pool.execute(
-      `INSERT INTO budgets (user_id, category_id, monthly_limit, month, year)
-       VALUES (?, ?, ?, ?, ?)`,
-      [req.user.user_id, category_id, monthly_limit, month, year]
+      `INSERT INTO budgets (category_id, monthly_limit, month, year)
+       VALUES (?, ?, ?, ?)`,
+      [category_id, monthly_limit, month, year]
     );
     res.status(201).json({ budget_id: result.insertId });
   } catch (err) {
@@ -75,7 +75,10 @@ router.post('/', createRules, validate, async (req, res) => {
 router.put('/:id', [idRule, limitRule], validate, async (req, res) => {
   try {
     const [result] = await pool.execute(
-      'UPDATE budgets SET monthly_limit = ? WHERE budget_id = ? AND user_id = ?',
+      `UPDATE budgets b
+       JOIN categories c ON c.category_id = b.category_id
+       SET b.monthly_limit = ?
+       WHERE b.budget_id = ? AND c.user_id = ?`,
       [req.body.monthly_limit, req.params.id, req.user.user_id]
     );
     if (result.affectedRows === 0) {
@@ -92,7 +95,9 @@ router.put('/:id', [idRule, limitRule], validate, async (req, res) => {
 router.delete('/:id', [idRule], validate, async (req, res) => {
   try {
     const [result] = await pool.execute(
-      'DELETE FROM budgets WHERE budget_id = ? AND user_id = ?',
+      `DELETE b FROM budgets b
+       JOIN categories c ON c.category_id = b.category_id
+       WHERE b.budget_id = ? AND c.user_id = ?`,
       [req.params.id, req.user.user_id]
     );
     if (result.affectedRows === 0) {

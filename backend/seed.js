@@ -136,15 +136,15 @@ async function seedOne(userId, email, reset) {
   const idByName = Object.fromEntries(cats.map((c) => [c.name, c.category_id]));
 
   // 2) existing data?
-  const [[{ n }]] = await pool.execute('SELECT COUNT(*) AS n FROM transactions WHERE user_id = ?', [userId]);
+  const [[{ n }]] = await pool.execute('SELECT COUNT(*) AS n FROM transactions t JOIN categories c ON c.category_id = t.category_id WHERE c.user_id = ?', [userId]);
   if (n > 0 && !reset) {
     console.log(`  This user already has ${n} transactions, so nothing was added.`);
     console.log(`  To replace them with the demo data run:  node seed.js ${email} --reset`);
     return false;
   }
   if (reset) {
-    await pool.execute('DELETE FROM budgets WHERE user_id = ?', [userId]);
-    await pool.execute('DELETE FROM transactions WHERE user_id = ?', [userId]);
+    await pool.execute('DELETE b FROM budgets b JOIN categories c ON c.category_id = b.category_id WHERE c.user_id = ?', [userId]);
+    await pool.execute('DELETE t FROM transactions t JOIN categories c ON c.category_id = t.category_id WHERE c.user_id = ?', [userId]);
     if (n > 0) console.log(`  Old data deleted (${n} transactions).`);
   }
 
@@ -152,8 +152,8 @@ async function seedOne(userId, email, reset) {
   const today = new Date();
   const plan = buildTransactions(today);
   await pool.query(
-    'INSERT INTO transactions (user_id, category_id, amount, description, transaction_date) VALUES ?',
-    [plan.map((t) => [userId, idByName[t.category], t.amount, t.description, t.date])]
+    'INSERT INTO transactions (category_id, amount, description, transaction_date) VALUES ?',
+    [plan.map((t) => [idByName[t.category], t.amount, t.description, t.date])]
   );
 
   // 4) budgets for this month, sized from the real spending
@@ -162,7 +162,7 @@ async function seedOne(userId, email, reset) {
   const [spentRows] = await pool.execute(
     `SELECT c.name, SUM(t.amount) AS total
      FROM transactions t JOIN categories c ON c.category_id = t.category_id
-     WHERE t.user_id = ? AND YEAR(t.transaction_date) = ? AND MONTH(t.transaction_date) = ?
+     WHERE c.user_id = ? AND YEAR(t.transaction_date) = ? AND MONTH(t.transaction_date) = ?
      GROUP BY c.name`,
     [userId, year, month]
   );
@@ -172,12 +172,12 @@ async function seedOne(userId, email, reset) {
   Object.entries(BUDGET_PLAN).forEach(([name, p]) => {
     if (!idByName[name]) return;
     const limit = budgetLimit(spentByName[name] || 0, p);
-    budgetRows.push([userId, idByName[name], limit, month, year]);
+    budgetRows.push([idByName[name], limit, month, year]);
     const pct = Math.round(((spentByName[name] || 0) / limit) * 100);
     console.log(`  Budget ${name.padEnd(14)} limit ${String(limit).padStart(6)}   used ${pct}%`);
   });
   await pool.query(
-    'INSERT IGNORE INTO budgets (user_id, category_id, monthly_limit, month, year) VALUES ?',
+    'INSERT IGNORE INTO budgets (category_id, monthly_limit, month, year) VALUES ?',
     [budgetRows]
   );
 

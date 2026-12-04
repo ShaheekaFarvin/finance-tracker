@@ -19,6 +19,11 @@ Track. Plan. Grow. A personal finance app in Sri Lankan rupees.
 Import `database/add_goals.sql` into your `finance_tracker` database (phpMyAdmin > Import).
 It only adds the goals table. **Do not** re-import `finance_tracker.sql`, which erases data.
 
+## Upgrading to the 3NF schema
+
+For a database created before this change, back it up (phpMyAdmin > Export), then import
+`database/migrate_3nf.sql` **once**. Fresh installs do not need it.
+
 ## Run it locally
 
 You need Node.js 22 or newer and MySQL or MariaDB (WAMP works).
@@ -49,12 +54,6 @@ node seed.js demo@example.com --reset
 
 A new demo user is created with password `demo12345`. `--reset` deletes that user's existing transactions first.
 Use this for local demos only.
-
-## Deploy (Vercel)
-
-`vercel.json` deploys `frontend` and `backend` together. Set these environment variables in the project:
-`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=true` (if your database needs TLS),
-`JWT_SECRET` and `CLIENT_URL` (your site's address).
 
 ## Security notes
 

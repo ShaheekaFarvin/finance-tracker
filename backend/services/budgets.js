@@ -9,14 +9,13 @@ async function getBudgets(userId, month, year) {
             COALESCE((
               SELECT SUM(t.amount)
               FROM transactions t
-              WHERE t.user_id = b.user_id
-                AND t.category_id = b.category_id
+              WHERE t.category_id = b.category_id
                 AND YEAR(t.transaction_date) = b.year
                 AND MONTH(t.transaction_date) = b.month
             ), 0) AS spent
      FROM budgets b
      JOIN categories c ON c.category_id = b.category_id
-     WHERE b.user_id = ? AND b.month = ? AND b.year = ?
+     WHERE c.user_id = ? AND b.month = ? AND b.year = ?
      ORDER BY c.name`,
     [userId, month, year]
   );

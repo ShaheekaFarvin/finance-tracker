@@ -56,7 +56,7 @@ router.get('/', filterRules, validate, async (req, res) => {
              c.category_id, c.name AS category, c.type
       FROM transactions t
       JOIN categories c ON c.category_id = t.category_id
-      WHERE t.user_id = ?`;
+      WHERE c.user_id = ?`;
     const params = [req.user.user_id];
 
     const { from, to, type, category_id, search } = req.query;
@@ -84,7 +84,7 @@ router.get('/:id', [idRule], validate, async (req, res) => {
               c.category_id, c.name AS category, c.type
        FROM transactions t
        JOIN categories c ON c.category_id = t.category_id
-       WHERE t.transaction_id = ? AND t.user_id = ?`,
+       WHERE t.transaction_id = ? AND c.user_id = ?`,
       [req.params.id, req.user.user_id]
     );
     if (rows.length === 0) {
@@ -105,9 +105,9 @@ router.post('/', txRules, validate, async (req, res) => {
       return res.status(400).json({ errors: ['Invalid category'] });
     }
     const [result] = await pool.execute(
-      `INSERT INTO transactions (user_id, category_id, amount, description, transaction_date)
-       VALUES (?, ?, ?, ?, ?)`,
-      [req.user.user_id, category_id, amount, description || null, transaction_date]
+      `INSERT INTO transactions (category_id, amount, description, transaction_date)
+       VALUES (?, ?, ?, ?)`,
+      [category_id, amount, description || null, transaction_date]
     );
     res.status(201).json({ transaction_id: result.insertId });
   } catch (err) {
@@ -124,9 +124,10 @@ router.put('/:id', [idRule, ...txRules], validate, async (req, res) => {
       return res.status(400).json({ errors: ['Invalid category'] });
     }
     const [result] = await pool.execute(
-      `UPDATE transactions
-       SET category_id = ?, amount = ?, description = ?, transaction_date = ?
-       WHERE transaction_id = ? AND user_id = ?`,
+      `UPDATE transactions t
+       JOIN categories c ON c.category_id = t.category_id
+       SET t.category_id = ?, t.amount = ?, t.description = ?, t.transaction_date = ?
+       WHERE t.transaction_id = ? AND c.user_id = ?`,
       [category_id, amount, description || null, transaction_date,
        req.params.id, req.user.user_id]
     );
@@ -144,7 +145,9 @@ router.put('/:id', [idRule, ...txRules], validate, async (req, res) => {
 router.delete('/:id', [idRule], validate, async (req, res) => {
   try {
     const [result] = await pool.execute(
-      'DELETE FROM transactions WHERE transaction_id = ? AND user_id = ?',
+      `DELETE t FROM transactions t
+       JOIN categories c ON c.category_id = t.category_id
+       WHERE t.transaction_id = ? AND c.user_id = ?`,
       [req.params.id, req.user.user_id]
     );
     if (result.affectedRows === 0) {

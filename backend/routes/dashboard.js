@@ -34,7 +34,7 @@ router.get(
         `SELECT c.type, COALESCE(SUM(t.amount), 0) AS total
          FROM transactions t
          JOIN categories c ON c.category_id = t.category_id
-         WHERE t.user_id = ? AND YEAR(t.transaction_date) = ? AND MONTH(t.transaction_date) = ?
+         WHERE c.user_id = ? AND YEAR(t.transaction_date) = ? AND MONTH(t.transaction_date) = ?
          GROUP BY c.type`,
         [userId, year, month]
       );
@@ -50,7 +50,7 @@ router.get(
         `SELECT c.name AS category, SUM(t.amount) AS total
          FROM transactions t
          JOIN categories c ON c.category_id = t.category_id
-         WHERE t.user_id = ? AND c.type = 'expense'
+         WHERE c.user_id = ? AND c.type = 'expense'
            AND YEAR(t.transaction_date) = ? AND MONTH(t.transaction_date) = ?
          GROUP BY c.category_id, c.name
          ORDER BY total DESC`,
@@ -68,7 +68,7 @@ router.get(
         `SELECT DATE_FORMAT(t.transaction_date, '%Y-%m') AS ym, c.type, SUM(t.amount) AS total
          FROM transactions t
          JOIN categories c ON c.category_id = t.category_id
-         WHERE t.user_id = ? AND t.transaction_date >= ? AND t.transaction_date < ?
+         WHERE c.user_id = ? AND t.transaction_date >= ? AND t.transaction_date < ?
          GROUP BY ym, c.type`,
         [userId, startDate, endDate]
       );
@@ -95,7 +95,7 @@ router.get(
                 c.name AS category, c.type
          FROM transactions t
          JOIN categories c ON c.category_id = t.category_id
-         WHERE t.user_id = ?
+         WHERE c.user_id = ?
          ORDER BY t.transaction_date DESC, t.transaction_id DESC
          LIMIT 5`,
         [userId]
@@ -110,7 +110,7 @@ router.get(
         `SELECT t.transaction_date AS d, c.type, SUM(t.amount) AS total
          FROM transactions t
          JOIN categories c ON c.category_id = t.category_id
-         WHERE t.user_id = ? AND t.transaction_date >= ? AND t.transaction_date <= ?
+         WHERE c.user_id = ? AND t.transaction_date >= ? AND t.transaction_date <= ?
          GROUP BY t.transaction_date, c.type`,
         [userId, fmt(dayOffset(6)), fmt(today)]
       );
