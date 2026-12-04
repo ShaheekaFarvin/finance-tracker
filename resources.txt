@@ -1,15 +1,15 @@
 Finora - Personal Finance Tracker (ICT 2308 Mini Project)
 
 SOFTWARE
-  - Node.js 22 or newer (includes npm)
-  - MySQL or MariaDB (WAMP Server with phpMyAdmin)
+  - Node.js (includes npm)
+  - MySQL (WAMP Server with phpMyAdmin)
   - Web browser (Chrome / Edge)
   - Code editor: Visual Studio Code
 
 TECHNOLOGIES
   - Frontend: React + Vite, HTML, CSS, JavaScript
   - Backend: Node.js + Express (REST API)
-  - Database: MySQL / MariaDB
+  - Database: MySQL 
 
 BACKEND DEPENDENCIES
   - bcryptjs ^3.0.3
@@ -42,7 +42,6 @@ FRONTEND DEPENDENCIES
 
 HOW TO RUN
   1. Start WAMP. In phpMyAdmin import database/finance_tracker.sql
-     (warning: this deletes existing tables).
   2. In the backend folder: copy .env.example to .env, set DB_PASSWORD and JWT_SECRET,
      then run: npm install   and   npm run dev
   3. In the frontend folder: npm install   and   npm run dev
