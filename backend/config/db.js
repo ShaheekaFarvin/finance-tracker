@@ -11,8 +11,8 @@ const pool = mysql.createPool({
   ssl: process.env.DB_SSL === 'true' ? { minVersion: 'TLSv1.2' } : undefined,
   waitForConnections: true,
   connectionLimit: 10,
-  dateStrings: true,     // DATE comes back as 'YYYY-MM-DD' (no timezone shift)
-  decimalNumbers: true,  // DECIMAL comes back as number, not string
+  dateStrings: true,     
+  decimalNumbers: true,  
 });
 
 module.exports = pool;
