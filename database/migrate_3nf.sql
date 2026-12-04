@@ -1,6 +1,4 @@
--- Moves an EXISTING finance_tracker database to the 3NF schema. Run ONCE.
--- Back up first (phpMyAdmin > Export). No rows are deleted.
--- transactions and budgets no longer store user_id: the owner comes from the category.
+
 USE finance_tracker;
 
 ALTER TABLE transactions DROP FOREIGN KEY fk_transactions_user;
