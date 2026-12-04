@@ -5,7 +5,7 @@ CREATE DATABASE IF NOT EXISTS finance_tracker
 
 USE finance_tracker;
 
--- Drop in reverse order of dependency (safe re-run while developing)
+-- Drop in reverse order of dependency 
 DROP TABLE IF EXISTS goals;
 DROP TABLE IF EXISTS budgets;
 DROP TABLE IF EXISTS transactions;
