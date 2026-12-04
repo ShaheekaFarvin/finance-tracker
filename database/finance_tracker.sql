@@ -1,5 +1,3 @@
--- Personal Finance Tracker | ICT 2308 Mini Project
--- Run in phpMyAdmin (WAMP) -> Import, or paste into the SQL tab.
 
 CREATE DATABASE IF NOT EXISTS finance_tracker
   CHARACTER SET utf8mb4

@@ -1,5 +1,4 @@
--- Adds the Goals table to an EXISTING database. Safe to run: it does not delete anything.
--- phpMyAdmin: open the finance_tracker database, then Import this file.
+
 CREATE TABLE IF NOT EXISTS goals (
   goal_id    INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id    INT UNSIGNED  NOT NULL,
