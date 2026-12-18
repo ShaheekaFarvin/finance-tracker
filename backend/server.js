@@ -47,5 +47,11 @@ app.use((err, req, res, _next) => {
   res.status(status).json({ errors: [status >= 500 ? 'Server error' : 'Invalid request'] });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+// Local dev and `node server.js`: listen on a port.
+// Vercel imports this file as a serverless function (see api/[...path].js), so it must not listen there.
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+}
+
+module.exports = app;
